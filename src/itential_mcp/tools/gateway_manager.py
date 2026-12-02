@@ -248,7 +248,9 @@ def _confirm_export_modern(
     On the first round (no client answers yet) this returns an
     InputRequiredResult carrying a boolean confirmation request. On the
     retry it inspects the client's answer and either releases the document
-    or fails closed.
+    or fails closed. The flow is stateless (no request state is set; the
+    answer is a plain ElicitResult supplied by the client), so the answer is
+    client-asserted rather than server-verified.
 
     Args:
         ctx (Context): The FastMCP Context object
@@ -338,11 +340,14 @@ async def export_gateway_configuration(
     in the `[server]` config section). This is a deliberate security
     downgrade: sensitive exports are then returned without any prompt.
 
-    Limitation: the 2026-07-28 confirmation flow relies on FastMCP's
-    request-state signing key, which is ephemeral per process. Only a
-    single-replica deployment is supported. A horizontally scaled HTTP
-    deployment without a shared signing key fails closed (the retry is
-    rejected and the export is refused).
+    The confirmation is client-asserted. The 2026-07-28 flow is stateless:
+    the answer is round-tripped by the client as input_responses and the
+    server holds no state between rounds, so a client may supply
+    input_responses on its first call and receive the document without a
+    prompt. Likewise a misbehaving handshake-era client can answer
+    "accept" without a human seeing the prompt. The guard is a
+    confirmation step for well-behaved clients and UIs, not server-side
+    proof that a human approved the export.
 
     Args:
         ctx (Context): The FastMCP Context object
