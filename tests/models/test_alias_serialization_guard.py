@@ -128,6 +128,18 @@ class TestAliasSerializationGuard:
         assert Inner in collect_models(Outer)
         assert alias_violations(collect_models(Outer)) == ["Inner"]
 
+    def test_guard_collects_own_model_embedding_sdk_model(self):
+        from mcp.types import InputRequiredResult
+
+        class Embeds(BaseModel):
+            plain: str
+            pending: InputRequiredResult | None = None
+
+        found = collect_models(Embeds | InputRequiredResult)
+        assert Embeds in found
+        assert InputRequiredResult not in found
+        assert all(m.__module__.split(".")[0] != "mcp" for m in found)
+
 
 @pytest.mark.parametrize(
     "name", ["JobMetricElement", "TaskMetricElement", "HealthResponse"]

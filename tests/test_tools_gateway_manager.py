@@ -1096,6 +1096,22 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         self.mock_context.elicit.assert_not_called()
 
     @pytest.mark.asyncio
+    async def test_export_gateway_configuration_modern_empty_responses_raises(self):
+        """Modern era: an empty (non-None) answers dict fails closed."""
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.input_responses = {}
+        self.mock_context.elicit = AsyncMock()
+
+        with pytest.raises(AuthorizationException):
+            await export_gateway_configuration(
+                self.mock_context, cluster_id="cluster_1"
+            )
+
+        self.mock_context.elicit.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_export_gateway_configuration_modern_non_sensitive_unaffected(self):
         """Modern era, non-sensitive export returns without any prompt."""
         document = {"services": [{"name": "svc-1"}]}

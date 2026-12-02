@@ -20,7 +20,7 @@ from mcp.types import (
     ElicitRequestFormParams,
     InputRequiredResult,
 )
-from mcp_types.version import MODERN_PROTOCOL_VERSIONS
+from mcp.types.version import MODERN_PROTOCOL_VERSIONS
 
 from itential_mcp import config
 from itential_mcp.utilities import json as jsonutils
@@ -379,7 +379,7 @@ async def export_gateway_configuration(
         return models.ExportGatewayConfigurationResponse(document)
 
     # The 2026-07-28 protocol era has no server-to-client back-channel, so
-    # ctx.elicit() cannot be used. mcp_types exposes the public
+    # ctx.elicit() cannot be used. mcp.types exposes the public
     # MODERN_PROTOCOL_VERSIONS constant (the same one FastMCP itself uses);
     # fastmcp's Context._is_modern_protocol() is private and avoided.
     if ctx.request_context.protocol_version in MODERN_PROTOCOL_VERSIONS:
