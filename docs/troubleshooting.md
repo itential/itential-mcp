@@ -333,7 +333,7 @@ uv pip install --upgrade itential-mcp
 # Verify installation
 itential-mcp version
 
-# Check Python version (3.11-3.14 required)
+# Check Python version (3.11-3.15 required)
 python --version
 ```
 
