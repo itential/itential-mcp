@@ -45,6 +45,11 @@ def collect_models(annotation: Any) -> set[type[BaseModel]]:
         model = stack.pop()
         if model in seen:
             continue
+        # MCP SDK models (e.g. mcp.types.InputRequiredResult) carry their own
+        # aliases and serialization config; they are not ours to guard, and
+        # we do not recurse into them.
+        if model.__module__.split(".")[0] in ("mcp", "mcp_types", "fastmcp"):
+            continue
         seen.add(model)
         for field in model.model_fields.values():
             stack.extend(_iter_models(field.annotation))

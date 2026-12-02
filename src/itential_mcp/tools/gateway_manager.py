@@ -13,8 +13,16 @@ from fastmcp.server.elicitation import (
     DeclinedElicitation,
 )
 
-from mcp.types import ClientCapabilities, ElicitationCapability
+from mcp.types import (
+    ClientCapabilities,
+    ElicitationCapability,
+    ElicitRequest,
+    ElicitRequestFormParams,
+    InputRequiredResult,
+)
+from mcp_types.version import MODERN_PROTOCOL_VERSIONS
 
+from itential_mcp import config
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
 from itential_mcp.core import exceptions
@@ -28,6 +36,13 @@ __tags__ = ("gateway_manager",)
 # Top-level document keys that indicate the presence of secret or credential
 # material in a gateway configuration export.
 _SENSITIVE_EXPORT_KEYS = ("secrets", "users")
+
+
+_CONFIRM_KEY = "confirm"
+_CONFIRM_MESSAGE = (
+    "This gateway configuration export contains secrets or user "
+    "credentials. Confirm to proceed and return the export?"
+)
 
 
 def _export_contains_sensitive_data(document: dict[str, Any]) -> bool:
@@ -224,6 +239,76 @@ async def run_service(
     return models.RunServiceResponse(**res["result"])
 
 
+def _confirm_export_modern(
+    ctx: Context, document: dict[str, Any]
+) -> models.ExportGatewayConfigurationResponse | InputRequiredResult:
+    """
+    Confirm a sensitive export using the 2026-07-28 input-required flow
+
+    On the first round (no client answers yet) this returns an
+    InputRequiredResult carrying a boolean confirmation request. On the
+    retry it inspects the client's answer and either releases the document
+    or fails closed.
+
+    Args:
+        ctx (Context): The FastMCP Context object
+        document (dict[str, Any]): The exported gateway configuration
+
+    Returns:
+        ExportGatewayConfigurationResponse | InputRequiredResult: The
+            document when confirmed, otherwise the confirmation request
+
+    Raises:
+        AuthorizationException: If the operator declined, cancelled, or
+            answered false, or the answer is missing or malformed
+    """
+    answers = ctx.input_responses
+
+    if answers is None:
+        return InputRequiredResult(
+            result_type="input_required",
+            input_requests={
+                _CONFIRM_KEY: ElicitRequest(
+                    method="elicitation/create",
+                    params=ElicitRequestFormParams(
+                        message=_CONFIRM_MESSAGE,
+                        requested_schema={
+                            "type": "object",
+                            "properties": {
+                                "confirm": {
+                                    "type": "boolean",
+                                    "title": "Confirm export",
+                                    "description": (
+                                        "Return the export including secrets "
+                                        "or user credentials"
+                                    ),
+                                }
+                            },
+                            "required": ["confirm"],
+                        },
+                    ),
+                )
+            },
+        )
+
+    answer = answers.get(_CONFIRM_KEY)
+    action = getattr(answer, "action", None)
+    content = getattr(answer, "content", None)
+
+    if (
+        action == "accept"
+        and isinstance(content, dict)
+        and content.get("confirm") is True
+    ):
+        return models.ExportGatewayConfigurationResponse(document)
+
+    raise exceptions.AuthorizationException(
+        "export declined: the gateway configuration contains "
+        "secrets or user credentials and confirmation was not "
+        "granted"
+    )
+
+
 @annotate(
     read_only=False,
     destructive=False,
@@ -235,28 +320,45 @@ async def export_gateway_configuration(
     cluster_id: Annotated[
         str, Field(description="The cluster ID of the target gateway, e.g. 'cluster_1'")
     ],
-) -> models.ExportGatewayConfigurationResponse:
+) -> models.ExportGatewayConfigurationResponse | InputRequiredResult:
     """
     Export a gateway cluster's full DB configuration as a DSL document
 
     The gateway must be connected and active. The returned document can be
     passed unchanged as the content of a future import_gateway_configuration
-    call. If the export contains secrets or user credentials, this may
-    prompt for explicit confirmation via MCP elicitation before returning.
+    call. If the export contains secrets or user credentials, this prompts
+    for explicit confirmation before returning. On handshake-era clients
+    (MCP 2025-11-25 and earlier) the prompt is a server-initiated MCP
+    elicitation. On 2026-07-28 clients, which have no server-to-client
+    back-channel, the tool instead returns an InputRequiredResult asking the
+    client to collect the confirmation and retry the call with the answer.
+
+    The confirmation can be disabled by setting
+    `ITENTIAL_MCP_SERVER_DISABLE_ELICITATION=true` (or `disable_elicitation`
+    in the `[server]` config section). This is a deliberate security
+    downgrade: sensitive exports are then returned without any prompt.
+
+    Limitation: the 2026-07-28 confirmation flow relies on FastMCP's
+    request-state signing key, which is ephemeral per process. Only a
+    single-replica deployment is supported. A horizontally scaled HTTP
+    deployment without a shared signing key fails closed (the retry is
+    rejected and the export is refused).
 
     Args:
         ctx (Context): The FastMCP Context object
         cluster_id (str): The cluster ID of the target gateway
 
     Returns:
-        ExportGatewayConfigurationResponse: The exported DSL configuration
-            document
+        ExportGatewayConfigurationResponse | InputRequiredResult: The
+            exported DSL configuration document, or (2026-07-28 clients
+            only) an InputRequiredResult requesting operator confirmation
 
     Raises:
         AuthorizationException: If the export contains secrets or user
             credentials and the operator declines confirmation, or if the
             connected client does not support the required confirmation
-            prompt
+            prompt (the confirmation prompt is skipped only when
+            disable_elicitation is enabled)
         Exception: If there is an error exporting the configuration from
             Gateway Manager
     """
@@ -269,6 +371,20 @@ async def export_gateway_configuration(
     if not _export_contains_sensitive_data(document):
         return models.ExportGatewayConfigurationResponse(document)
 
+    if config.get().server.disable_elicitation:
+        await ctx.debug(
+            "disable_elicitation is set; returning sensitive gateway "
+            "configuration export without confirmation"
+        )
+        return models.ExportGatewayConfigurationResponse(document)
+
+    # The 2026-07-28 protocol era has no server-to-client back-channel, so
+    # ctx.elicit() cannot be used. mcp_types exposes the public
+    # MODERN_PROTOCOL_VERSIONS constant (the same one FastMCP itself uses);
+    # fastmcp's Context._is_modern_protocol() is private and avoided.
+    if ctx.request_context.protocol_version in MODERN_PROTOCOL_VERSIONS:
+        return _confirm_export_modern(ctx, document)
+
     if not ctx.session.check_client_capability(
         ClientCapabilities(elicitation=ElicitationCapability())
     ):
@@ -279,10 +395,7 @@ async def export_gateway_configuration(
         )
 
     result = await ctx.elicit(
-        message=(
-            "This gateway configuration export contains secrets or user "
-            "credentials. Confirm to proceed and return the export?"
-        ),
+        message=_CONFIRM_MESSAGE,
         response_type=bool,
     )
 

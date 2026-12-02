@@ -4,7 +4,7 @@
 
 import json
 import pytest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastmcp import Context
 from fastmcp.server.elicitation import (
@@ -31,6 +31,8 @@ from itential_mcp.models.gateway_manager import (
     ImportGatewayConfigurationResponse,
 )
 from itential_mcp.core.exceptions import AuthorizationException, ValidationException
+
+from mcp.types import ElicitResult, InputRequiredResult
 
 
 class TestGatewayManagerTools:
@@ -59,6 +61,24 @@ class TestGatewayManagerTools:
         self.mock_context.request_context.lifespan_context.get.return_value = (
             self.mock_client
         )
+
+        # Default to a handshake-era protocol version so existing elicitation
+        # tests exercise the ctx.elicit() path; modern-era tests override it.
+        self.mock_context.request_context.protocol_version = "2025-11-25"
+
+        # Default config: elicitation enabled (disable_elicitation False).
+        self.mock_config = MagicMock()
+        self.mock_config.server.disable_elicitation = False
+        patcher = patch(
+            "itential_mcp.tools.gateway_manager.config.get",
+            return_value=self.mock_config,
+        )
+        patcher.start()
+        self.addCleanup_patcher = patcher
+
+    def teardown_method(self):
+        """Stop patches started in setup_method."""
+        self.addCleanup_patcher.stop()
 
 
 class TestGetServices(TestGatewayManagerTools):
@@ -984,6 +1004,111 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         assert result.root == document
         self.mock_context.elicit.assert_not_called()
         self.mock_context.session.check_client_capability.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_export_gateway_configuration_disable_elicitation_returns(self):
+        """disable_elicitation returns a sensitive export with no prompt."""
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_config.server.disable_elicitation = True
+        self.mock_context.session = MagicMock()
+        self.mock_context.session.check_client_capability = MagicMock()
+        self.mock_context.elicit = AsyncMock()
+
+        result = await export_gateway_configuration(
+            self.mock_context, cluster_id="cluster_1"
+        )
+
+        assert isinstance(result, ExportGatewayConfigurationResponse)
+        assert result.root == document
+        self.mock_context.elicit.assert_not_called()
+        self.mock_context.session.check_client_capability.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_export_gateway_configuration_modern_first_round(self):
+        """Modern era, no answers yet: InputRequiredResult, no elicit call."""
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.input_responses = None
+        self.mock_context.session = MagicMock()
+        self.mock_context.session.check_client_capability = MagicMock()
+        self.mock_context.elicit = AsyncMock()
+
+        result = await export_gateway_configuration(
+            self.mock_context, cluster_id="cluster_1"
+        )
+
+        assert isinstance(result, InputRequiredResult)
+        assert result.result_type == "input_required"
+        assert result.input_requests
+        assert "confirm" in result.input_requests
+        self.mock_context.elicit.assert_not_called()
+        self.mock_context.session.check_client_capability.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_export_gateway_configuration_modern_accept(self):
+        """Modern era, accepted + confirm true returns the document."""
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.input_responses = {
+            "confirm": ElicitResult(action="accept", content={"confirm": True})
+        }
+        self.mock_context.elicit = AsyncMock()
+
+        result = await export_gateway_configuration(
+            self.mock_context, cluster_id="cluster_1"
+        )
+
+        assert isinstance(result, ExportGatewayConfigurationResponse)
+        assert result.root == document
+        self.mock_context.elicit.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            ElicitResult(action="decline"),
+            ElicitResult(action="cancel"),
+            ElicitResult(action="accept", content={"confirm": False}),
+            ElicitResult(action="accept", content=None),
+            ElicitResult(action="accept", content={"confirm": "yes"}),
+            None,
+            object(),
+        ],
+    )
+    async def test_export_gateway_configuration_modern_not_confirmed_raises(
+        self, answer
+    ):
+        """Modern era: anything other than accept+confirm true fails closed."""
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.input_responses = {"confirm": answer}
+        self.mock_context.elicit = AsyncMock()
+
+        with pytest.raises(AuthorizationException):
+            await export_gateway_configuration(
+                self.mock_context, cluster_id="cluster_1"
+            )
+
+        self.mock_context.elicit.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_export_gateway_configuration_modern_non_sensitive_unaffected(self):
+        """Modern era, non-sensitive export returns without any prompt."""
+        document = {"services": [{"name": "svc-1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.input_responses = None
+
+        result = await export_gateway_configuration(
+            self.mock_context, cluster_id="cluster_1"
+        )
+
+        assert isinstance(result, ExportGatewayConfigurationResponse)
+        assert result.root == document
 
 
 class TestExportContainsSensitiveData:

@@ -99,6 +99,24 @@
 #
 # exclude_tags = experimental, beta
 
+# Disables the operator confirmation prompt that tools such as
+# export_gateway_configuration require before returning exports that contain
+# secrets or user credentials.  WARNING: this is a deliberate security
+# downgrade.  When true, sensitive exports are returned to the client with no
+# confirmation.  This option is only available through this configuration
+# file or the environment variable; there is no command line option.
+#
+# Note: the confirmation flow for 2026-07-28 protocol clients relies on
+# FastMCP's request-state signing key, which is ephemeral per process.  Only
+# single-replica deployments are supported.  A horizontally scaled HTTP
+# deployment without a shared signing key fails closed: the confirmation retry
+# is rejected and the export is refused.
+#
+# Default value: false
+# Environment variable: ITENTIAL_MCP_SERVER_DISABLE_ELICITATION
+#
+# disable_elicitation = false
+
 # Configures the path to load additional tools from.  This configuration
 # option allows you to specify a custom directory where additional tool 
 # modules can be loaded from at server startup.  Tools in this directory

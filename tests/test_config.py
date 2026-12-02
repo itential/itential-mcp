@@ -682,7 +682,7 @@ def _write_config_file(tmp_path, section: str, key: str, value: str):
     return str(config_path)
 
 
-# Enumeration of all 39 env-backed fields across ServerConfig (14),
+# Enumeration of all 40 env-backed fields across ServerConfig (14),
 # AuthConfig (15), and PlatformConfig (10), verified directly against
 # src/itential_mcp/config/models.py. Each tuple is:
 #   (section, file_key, env_var, file_value, env_value, expected)
@@ -782,6 +782,14 @@ _PRECEDENCE_CASES = [
         "10",
         "20",
         20,
+    ),
+    (
+        "server",
+        "disable_elicitation",
+        "ITENTIAL_MCP_SERVER_DISABLE_ELICITATION",
+        "false",
+        "true",
+        True,
     ),
     # --- AuthConfig (15), written under the [auth] file section using the
     # bare field name. Note: the documented file spelling is actually
@@ -973,8 +981,8 @@ _PRECEDENCE_CASES = [
     ("platform", "ttl", "ITENTIAL_MCP_PLATFORM_TTL", "60", "120", 120),
 ]
 
-assert len(_PRECEDENCE_CASES) == 39, (
-    f"Expected 39 env-backed fields, found {len(_PRECEDENCE_CASES)}"
+assert len(_PRECEDENCE_CASES) == 40, (
+    f"Expected 40 env-backed fields, found {len(_PRECEDENCE_CASES)}"
 )
 
 _FILE_BEATS_DEFAULT_CASES = list(_PRECEDENCE_CASES)
@@ -1005,7 +1013,7 @@ def _get_config_attr(cfg, section: str, file_key: str):
 
 class TestConfigPrecedence:
     """Verify env vars (and CLI flags funneled into os.environ) beat the
-    config file, which in turn beats defaults -- across all 39 env-backed
+    config file, which in turn beats defaults -- across all 40 env-backed
     fields on ServerConfig, AuthConfig, and PlatformConfig.
     """
 
