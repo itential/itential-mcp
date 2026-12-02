@@ -19,8 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   turn's tool executions under a new `tool_calls` list (`tool_name`,
   `tool_type`, `summary`, `status`, `duration_ms`, `error_message`). Tool
   input and output are intentionally omitted. (#440)
+- Python 3.15 is now a supported and tested runtime (CI matrix, tox,
+  classifiers); the supported range is 3.11-3.15.
 
 ### Changed
+- Container image moved to Python 3.14 (builder and runtime stages). The lock
+  file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
+  dependencies resolve to releases with prebuilt 3.15 wheels.
 - BREAKING: `get_sessions` now returns at most 100 sessions per call (newest
   first) instead of every matching session, and an object (`results`, `total`,
   `returned`, `limit`, `skip`, `has_more`) instead of a bare list. Read

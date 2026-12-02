@@ -3,10 +3,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Create the builder container
-FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS builder
+FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim AS builder
 
 # Install the project into `/app`
 WORKDIR /app
+
+# Pin the project interpreter to the image's Python (3.14) so uv never uses a
+# managed download (the repo's .python-version targets local development) -
+# a managed interpreter lives outside the venv and is absent from the runtime stage
+ENV UV_PYTHON=3.14
+ENV UV_PYTHON_DOWNLOADS=never
 
 # Enable bytecode compilation
 ENV UV_COMPILE_BYTECODE=1
@@ -28,7 +34,7 @@ ADD . /app
 RUN uv sync --frozen --no-dev --no-editable
 
 # Create the final container with the application installed
-FROM python:3.13-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
