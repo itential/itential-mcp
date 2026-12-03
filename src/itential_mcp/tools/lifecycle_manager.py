@@ -11,7 +11,6 @@ from pydantic import Field
 from fastmcp import Context
 
 from itential_mcp.core import exceptions
-from itential_mcp.core import errors
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
 from itential_mcp.models import lifecycle_manager as models
@@ -95,7 +94,7 @@ async def create_resource(
         CreateResourceResponse: Created resource model response
 
     Raises:
-        ValueError: If resource name already exists or schema format is invalid
+        AlreadyExistsError: If a resource with the given name already exists
 
     Notes:
         - Schema should contain core definition (type, properties, required) only
@@ -108,7 +107,7 @@ async def create_resource(
 
     try:
         await client.lifecycle_manager.describe_resource(name)
-        return errors.resource_already_exists(f"resource {name} already exists")
+        raise exceptions.AlreadyExistsError(f"resource {name} already exists")
     except exceptions.NotFoundError:
         # Resource doesn't exist, we can create it
         pass
@@ -156,8 +155,10 @@ async def describe_resource(
 
     try:
         item = await client.lifecycle_manager.describe_resource(name)
-    except exceptions.NotFoundError:
-        return errors.resource_not_found(f"resource {name} not found on the server")
+    except exceptions.NotFoundError as exc:
+        raise exceptions.NotFoundError(
+            f"resource {name} not found on the server"
+        ) from exc
 
     actions = []
 
@@ -170,12 +171,12 @@ async def describe_resource(
                     ele["preWorkflowJst"]
                 )
                 action_schema = jst["incoming"]
-            except exceptions.NotFoundError:
-                return errors.resource_not_found(
+            except exceptions.NotFoundError as exc:
+                raise exceptions.NotFoundError(
                     f"The transformation for the {ele['name']} action could "
                     "not be found, please verify it exists and you have "
                     "permissions to access it"
-                )
+                ) from exc
 
         elif ele["workflow"] is not None:
             try:
@@ -183,12 +184,12 @@ async def describe_resource(
                     ele["workflow"]
                 )
                 action_schema = wf["inputSchema"]
-            except exceptions.NotFoundError:
-                return errors.resource_not_found(
+            except exceptions.NotFoundError as exc:
+                raise exceptions.NotFoundError(
                     f"The workflow for the {ele['name']} action could not be "
                     "found,  please verify it exists and you have "
                     "permissions to access it"
-                )
+                ) from exc
 
         actions.append(
             models.Action(
@@ -364,6 +365,7 @@ async def run_action(
     Raises:
         NotFoundError: If a resource, instance or action could not be found on
             the server
+        ClientException: If the server rejects the action request
     """
     await ctx.debug("inside run_action(...)")
 
@@ -381,15 +383,15 @@ async def run_action(
             instance_description,
             input_params,
         )
-    except exceptions.NotFoundError:
-        return errors.resource_not_found(
+    except exceptions.NotFoundError as exc:
+        raise exceptions.NotFoundError(
             f"Could not find a resource named {resource_name}"
-        )
+        ) from exc
     except exceptions.ClientException as exc:
-        return errors.bad_request(exc.message)
+        raise exceptions.ClientException(exc.message) from exc
     except exceptions.ItentialMcpException as exc:
         json_data = json.loads(exc.message)
-        return errors.bad_request(json_data["message"])
+        raise exceptions.ClientException(json_data["message"]) from exc
 
     return models.RunActionResponse(
         message=json_data.get("message"),

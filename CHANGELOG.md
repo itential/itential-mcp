@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and mark the GitHub release as Latest when the pushed tag is the highest
   stable semver tag, so a patch for an older line (e.g. v0.15.1 after v0.16.0)
   no longer overwrites them.
+- The `golden_config` and `lifecycle_manager` tools now report failures as MCP
+  tool errors, like every other tool, instead of returning an off-schema error
+  object as structured content. Callers that parsed the old
+  `{"message": ...}` error dict should handle a tool error instead.
 
 ## [0.16.0] - 2026-12-03
 
