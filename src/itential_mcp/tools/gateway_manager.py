@@ -21,48 +21,6 @@ from itential_mcp.models import gateway_manager as models
 __tags__ = ("gateway_manager",)
 
 
-# Top-level document keys that indicate the presence of secret or credential
-# material in a gateway configuration export.
-_SENSITIVE_EXPORT_KEYS = ("secrets", "users")
-
-
-_CONFIRM_KEY = "confirm"
-_CONFIRM_MESSAGE = (
-    "This gateway configuration export contains secrets or user "
-    "credentials. Confirm to proceed and return the export?"
-)
-_REFUSAL_CONTEXT = "gateway configuration export contains secrets or user credentials"
-
-
-def _export_contains_sensitive_data(document: dict[str, Any]) -> bool:
-    """
-    Determine whether a gateway configuration export contains sensitive data
-
-    Checks the top-level document for non-empty `secrets` or `users` fields,
-    as well as any nested `secrets` field on individual entries in the
-    `services` list, since a service entry may reference secret material
-    independently of the top-level `secrets` list.
-
-    Args:
-        document (dict[str, Any]): The exported gateway configuration
-            document
-
-    Returns:
-        bool: True if the document contains secrets or user credentials,
-            False otherwise
-    """
-    if any(document.get(key) for key in _SENSITIVE_EXPORT_KEYS):
-        return True
-
-    services = document.get("services")
-    if isinstance(services, list):
-        for service in services:
-            if isinstance(service, dict) and service.get("secrets"):
-                return True
-
-    return False
-
-
 @annotate(read_only=True, idempotent=True, open_world=False, title="Get Services")
 async def get_services(
     ctx: Annotated[Context, Field(description="The FastMCP Context object")],
@@ -228,6 +186,52 @@ async def run_service(
     return models.RunServiceResponse(**res["result"])
 
 
+# Confirmation policy for export_gateway_configuration only. Each tool owns
+# its own confirmation policy; a future adopter copies this pattern next to
+# its own tool rather than sharing these names.
+#
+# Top-level document keys that indicate the presence of secret or credential
+# material in a gateway configuration export.
+_EXPORT_SENSITIVE_KEYS = ("secrets", "users")
+
+_EXPORT_CONFIRM_MESSAGE = (
+    "This gateway configuration export contains secrets or user "
+    "credentials. Confirm to proceed and return the export?"
+)
+_EXPORT_REFUSAL_CONTEXT = (
+    "gateway configuration export contains secrets or user credentials"
+)
+
+
+def _export_contains_sensitive_data(document: dict[str, Any]) -> bool:
+    """
+    Determine whether a gateway configuration export contains sensitive data
+
+    Checks the top-level document for non-empty `secrets` or `users` fields,
+    as well as any nested `secrets` field on individual entries in the
+    `services` list, since a service entry may reference secret material
+    independently of the top-level `secrets` list.
+
+    Args:
+        document (dict[str, Any]): The exported gateway configuration
+            document
+
+    Returns:
+        bool: True if the document contains secrets or user credentials,
+            False otherwise
+    """
+    if any(document.get(key) for key in _EXPORT_SENSITIVE_KEYS):
+        return True
+
+    services = document.get("services")
+    if isinstance(services, list):
+        for service in services:
+            if isinstance(service, dict) and service.get("secrets"):
+                return True
+
+    return False
+
+
 @annotate(
     read_only=False,
     destructive=False,
@@ -280,9 +284,8 @@ async def export_gateway_configuration(
 
     outcome = await require_confirmation(
         ctx,
-        message=_CONFIRM_MESSAGE,
-        key=_CONFIRM_KEY,
-        refusal_context=_REFUSAL_CONTEXT,
+        message=_EXPORT_CONFIRM_MESSAGE,
+        refusal_context=_EXPORT_REFUSAL_CONTEXT,
     )
 
     if isinstance(outcome, InputRequiredResult):
