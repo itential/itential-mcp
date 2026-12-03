@@ -663,11 +663,11 @@ class TestMetricsToolsInProcess:
 
     @pytest.mark.asyncio
     async def test_out_of_range_rejected_through_client(self):
-        """limit > 1000 and skip < 0 are rejected by the MCP layer."""
+        """limit > 1000 and skip < 0 are rejected as isError tool results."""
         from unittest.mock import patch
 
         from fastmcp import Client
-        from mcp.shared.exceptions import MCPError
+        from fastmcp.exceptions import ToolError
 
         http = self._http_client(total=10)
 
@@ -689,6 +689,6 @@ class TestMetricsToolsInProcess:
             async with await self._server() as srv:
                 async with Client(srv.mcp) as client:
                     for args in ({"limit": 1001}, {"limit": 0}, {"skip": -1}):
-                        with pytest.raises(MCPError, match="limit|skip"):
+                        with pytest.raises(ToolError, match="limit|skip"):
                             await client.call_tool("get_task_metrics", args)
                     http.get.assert_not_called()
