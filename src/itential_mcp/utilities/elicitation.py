@@ -38,7 +38,14 @@ Protocol eras:
   back; an answer supplied up front without the marker fails closed. A
   single-process server seals under an ephemeral key; multi-replica
   deployments would need a shared request-state key (not configurable in
-  this project yet). The state is not bound to the tool's other arguments.
+  this project yet).
+
+  The marker also carries a digest of the caller-supplied ``tool`` identity
+  and ``binding`` (the arguments that select what is being protected), so a
+  state issued for one request cannot authorize a retry carrying different
+  arguments. FastMCP's Context does not expose the running tool's name
+  publicly, so the identity is an explicit string the caller passes rather
+  than something introspected.
 
 The request factory (`_form_request`) is isolated so a URL-mode entry point
 can be added later without changing the public functions. URL mode is not
@@ -50,7 +57,11 @@ default is refuse: only an explicit, well-formed ``accept`` proceeds.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import logging
+import math
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -69,6 +80,7 @@ from mcp.types import (
     ElicitRequestFormParams,
     InputRequiredResult,
 )
+from mcp.shared.exceptions import MCPError
 from mcp.types.version import MODERN_PROTOCOL_VERSIONS
 
 from itential_mcp import config
@@ -110,16 +122,38 @@ class CollectedInput:
     values: dict[str, Any] = field(default_factory=dict)
 
 
-def _refuse(reason: str) -> exceptions.AuthorizationException:
+class _Refusal(exceptions.AuthorizationException):
+    """Internal refusal that remembers its bare reason.
+
+    The public entry points catch this to re-issue the refusal with the
+    caller's optional refusal context appended.
+
+    Attributes:
+        reason (str): The short, tool-agnostic reason
+    """
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"request refused: {reason}")
+        self.reason = reason
+
+
+def _refuse(
+    reason: str, context: str | None = None
+) -> exceptions.AuthorizationException:
     """Build the generic refusal exception.
 
     Args:
         reason (str): A short, tool-agnostic reason
+        context (str | None): Optional constant text appended in parentheses
 
     Returns:
         AuthorizationException: The exception to raise
     """
-    return exceptions.AuthorizationException(f"request refused: {reason}")
+    if context:
+        return exceptions.AuthorizationException(
+            f"request refused: {reason} ({context})"
+        )
+    return _Refusal(reason)
 
 
 def _is_modern(ctx: Context) -> bool:
@@ -134,17 +168,35 @@ def _is_modern(ctx: Context) -> bool:
     return ctx.request_context.protocol_version in MODERN_PROTOCOL_VERSIONS
 
 
-def _state_marker(purpose: str, keys: Sequence[str]) -> str:
+def _state_marker(
+    purpose: str,
+    key: str,
+    *,
+    tool: str | None = None,
+    binding: Mapping[str, Any] | None = None,
+) -> str:
     """Build the non-secret request_state marker for a round.
+
+    The marker ends in a digest of the tool identity and the bound
+    arguments, so it only matches a retry for the same request.
 
     Args:
         purpose (str): Either "confirm" or "collect"
-        keys (Sequence[str]): The input_requests keys carried by the round
+        key (str): The input_requests key carried by the round
+        tool (str | None): Stable identity of the calling tool
+        binding (Mapping[str, Any] | None): Arguments the state is bound to
 
     Returns:
         str: The marker echoed back (sealed) by the client on the retry
     """
-    return f"{_STATE_PREFIX}:{purpose}:{','.join(sorted(keys))}"
+    payload = json.dumps(
+        {"tool": tool, "args": dict(binding or {})},
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    ).encode()
+    digest = hashlib.sha256(payload).hexdigest()[:32]
+    return f"{_STATE_PREFIX}:{purpose}:{key}:{digest}"
 
 
 def _requested_schema(
@@ -187,6 +239,44 @@ def _form_request(message: str, requested_schema: dict[str, Any]) -> ElicitReque
     )
 
 
+def _check_schema(schema: Mapping[str, Any]) -> None:
+    """Refuse schemas with a missing or unsupported JSON type.
+
+    Args:
+        schema (Mapping[str, Any]): Field name to JSON-Schema property map
+
+    Raises:
+        AuthorizationException: If any property lacks a supported type
+    """
+    for prop in schema.values():
+        try:
+            supported = prop.get("type") in _JSON_TYPES
+        except (AttributeError, TypeError):
+            supported = False
+        if not supported:
+            raise _refuse("the request schema is not supported")
+
+
+def _in_enum(value: Any, enum: Any) -> bool:
+    """Strict enum membership: bool never equals int (True != 1).
+
+    Args:
+        value (Any): The supplied value
+        enum (Any): The allowed values
+
+    Returns:
+        bool: True only for a same-kind match
+    """
+    try:
+        candidates = list(enum)
+    except TypeError:
+        return False
+    return any(
+        isinstance(value, bool) == isinstance(allowed, bool) and value == allowed
+        for allowed in candidates
+    )
+
+
 def _validate_content(
     content: Any, schema: Mapping[str, Any], required: Sequence[str]
 ) -> dict[str, Any]:
@@ -204,6 +294,8 @@ def _validate_content(
         AuthorizationException: If the content is malformed or does not
             match the schema
     """
+    _check_schema(schema)
+
     if not isinstance(content, dict):
         raise _refuse("the response was missing or malformed")
 
@@ -217,16 +309,18 @@ def _validate_content(
             raise _refuse("the response contained an unexpected value")
 
         enum = prop.get("enum")
-        if enum is not None and value not in enum:
+        if enum is not None and not _in_enum(value, enum):
             raise _refuse("a value was not one of the allowed choices")
 
-        expected = _JSON_TYPES.get(prop.get("type", ""))
-        if expected is not None:
-            if not isinstance(value, expected):
-                raise _refuse("a value had the wrong type")
-            # bool is a subclass of int; do not let it satisfy numeric types
-            if isinstance(value, bool) and bool not in expected:
-                raise _refuse("a value had the wrong type")
+        expected = _JSON_TYPES[prop["type"]]
+        if not isinstance(value, expected):
+            raise _refuse("a value had the wrong type")
+        # bool is a subclass of int; do not let it satisfy numeric types
+        if isinstance(value, bool) and bool not in expected:
+            raise _refuse("a value had the wrong type")
+        # NaN and infinity are not meaningful operator input
+        if isinstance(value, float) and not math.isfinite(value):
+            raise _refuse("a value had the wrong type")
 
     return dict(content)
 
@@ -277,14 +371,53 @@ async def _handshake_answer(
         tuple[Any, Any]: The (action, content) pair
 
     Raises:
-        AuthorizationException: If the client cannot elicit or the result
-            is unrecognized
+        AuthorizationException: If the client cannot elicit, has no
+            back-channel, or the result is unrecognized
     """
     if not ctx.session.check_client_capability(
         ClientCapabilities(elicitation=ElicitationCapability())
     ):
-        raise _refuse("the connected client does not support confirmation prompts")
+        raise _refuse("the connected client does not support elicitation prompts")
 
+    try:
+        return await _ask(
+            ctx,
+            purpose=purpose,
+            message=message,
+            key=key,
+            requested_schema=requested_schema,
+        )
+    except MCPError:
+        # Includes NoBackChannelError. Fail closed without leaking transport
+        # details to the agent.
+        logger.debug("elicitation transport failure", exc_info=True)
+        raise _refuse("the client could not be asked for input") from None
+
+
+async def _ask(
+    ctx: Context,
+    *,
+    purpose: str,
+    message: str,
+    key: str,
+    requested_schema: dict[str, Any],
+) -> tuple[Any, Any]:
+    """Issue the handshake-era elicitation and normalise the answer.
+
+    Args:
+        ctx (Context): The FastMCP Context object
+        purpose (str): Either "confirm" or "collect"
+        message (str): The prompt shown to the operator
+        key (str): The confirmation field name
+        requested_schema (dict[str, Any]): The object schema to collect
+
+    Returns:
+        tuple[Any, Any]: The (action, content) pair
+
+    Raises:
+        AuthorizationException: If the result is unrecognized
+        MCPError: If the transport cannot carry the request
+    """
     if purpose == "confirm":
         result = await ctx.elicit(message=message, response_type=bool)
         match result:
@@ -315,8 +448,13 @@ async def _resolve(
     schema: Mapping[str, Any],
     required: Sequence[str],
     key: str,
+    tool: str | None = None,
+    binding: Mapping[str, Any] | None = None,
+    refusal_context: str | None = None,
 ) -> InputRequiredResult | dict[str, Any]:
     """Private engine shared by both public entry points.
+
+    Wraps `_resolve_inner` so every refusal carries the optional context.
 
     Args:
         ctx (Context): The FastMCP Context object
@@ -325,6 +463,9 @@ async def _resolve(
         schema (Mapping[str, Any]): Field name to JSON-Schema property map
         required (Sequence[str]): Names of required fields
         key (str): The input_requests / input_responses key
+        tool (str | None): Stable identity of the calling tool
+        binding (Mapping[str, Any] | None): Arguments the state is bound to
+        refusal_context (str | None): Constant text appended to refusals
 
     Returns:
         InputRequiredResult | dict[str, Any]: A round to hand back to the
@@ -333,6 +474,51 @@ async def _resolve(
     Raises:
         AuthorizationException: On any refusal
     """
+    try:
+        return await _resolve_inner(
+            ctx,
+            purpose=purpose,
+            message=message,
+            schema=schema,
+            required=required,
+            key=key,
+            tool=tool,
+            binding=binding,
+        )
+    except _Refusal as exc:
+        raise _refuse(exc.reason, refusal_context) from None
+
+
+async def _resolve_inner(
+    ctx: Context,
+    *,
+    purpose: str,
+    message: str,
+    schema: Mapping[str, Any],
+    required: Sequence[str],
+    key: str,
+    tool: str | None,
+    binding: Mapping[str, Any] | None,
+) -> InputRequiredResult | dict[str, Any]:
+    """Resolve one round; refusals are `_Refusal` instances.
+
+    Args:
+        ctx (Context): The FastMCP Context object
+        purpose (str): Either "confirm" or "collect"
+        message (str): The prompt shown to the operator
+        schema (Mapping[str, Any]): Field name to JSON-Schema property map
+        required (Sequence[str]): Names of required fields
+        key (str): The input_requests / input_responses key
+        tool (str | None): Stable identity of the calling tool
+        binding (Mapping[str, Any] | None): Arguments the state is bound to
+
+    Returns:
+        InputRequiredResult | dict[str, Any]: A round or validated content
+
+    Raises:
+        AuthorizationException: On any refusal
+    """
+    _check_schema(schema)
     requested_schema = _requested_schema(schema, required)
 
     if not _is_modern(ctx):
@@ -348,7 +534,7 @@ async def _resolve(
     # Modern era: never call ctx.elicit or check_client_capability.
     answers = ctx.input_responses
     state = ctx.request_state
-    marker = _state_marker(purpose, [key])
+    marker = _state_marker(purpose, key, tool=tool, binding=binding)
 
     if answers is None and state is None:
         return InputRequiredResult(
@@ -359,7 +545,9 @@ async def _resolve(
 
     # An answer is only honored alongside the server-issued marker (which
     # FastMCP seals and verifies); an up-front forged answer fails closed.
-    if not isinstance(state, str) or state != marker:
+    if not isinstance(state, str) or not hmac.compare_digest(
+        state.encode(), marker.encode()
+    ):
         raise _refuse("the response was not bound to a server-issued request")
 
     if answers is None:
@@ -390,6 +578,9 @@ async def require_confirmation(
     key: str = "confirm",
     title: str | None = None,
     description: str | None = None,
+    tool: str | None = None,
+    binding: Mapping[str, Any] | None = None,
+    refusal_context: str | None = None,
 ) -> InputRequiredResult | None:
     """Require explicit operator confirmation before proceeding.
 
@@ -403,6 +594,13 @@ async def require_confirmation(
         key (str): The input_requests key and confirmation field name
         title (str | None): Optional label for the confirmation field
         description (str | None): Optional help text for the field
+        tool (str | None): Stable identity of the calling tool, folded into
+            the request-state digest
+        binding (Mapping[str, Any] | None): The arguments that select what is
+            being protected; a state issued for one binding is refused for
+            another. None binds to no arguments.
+        refusal_context (str | None): Constant text appended in parentheses
+            to refusal messages. Never pass arguments or protected content.
 
     Returns:
         InputRequiredResult | None: A round to return to the client
@@ -428,13 +626,16 @@ async def require_confirmation(
         schema={key: prop},
         required=[key],
         key=key,
+        tool=tool,
+        binding=binding,
+        refusal_context=refusal_context,
     )
 
     if isinstance(outcome, InputRequiredResult):
         return outcome
 
     if outcome.get(key) is not True:
-        raise _refuse("the operator did not grant the request")
+        raise _refuse("the operator did not grant the request", refusal_context)
 
     return None
 
@@ -446,6 +647,9 @@ async def collect_input(
     schema: Mapping[str, Any],
     required: Sequence[str] | None = None,
     key: str = "input",
+    tool: str | None = None,
+    binding: Mapping[str, Any] | None = None,
+    refusal_context: str | None = None,
 ) -> InputRequiredResult | CollectedInput:
     """Collect validated values from the operator.
 
@@ -459,6 +663,12 @@ async def collect_input(
             (for example ``{"env": {"type": "string", "enum": ["a", "b"]}}``)
         required (Sequence[str] | None): Names of required fields
         key (str): The input_requests key for this round
+        tool (str | None): Stable identity of the calling tool, folded into
+            the request-state digest
+        binding (Mapping[str, Any] | None): The arguments the state is bound
+            to; a state issued for one binding is refused for another
+        refusal_context (str | None): Constant text appended in parentheses
+            to refusal messages. Never pass arguments or protected content.
 
     Returns:
         InputRequiredResult | CollectedInput: A round to return to the
@@ -476,6 +686,9 @@ async def collect_input(
         schema=schema,
         required=list(required or ()),
         key=key,
+        tool=tool,
+        binding=binding,
+        refusal_context=refusal_context,
     )
 
     if isinstance(outcome, InputRequiredResult):

@@ -36,7 +36,13 @@ from mcp.types import ElicitResult, InputRequiredResult
 
 from itential_mcp.utilities.elicitation import _state_marker
 
-MARKER = _state_marker("confirm", ["confirm"])
+TOOL = "export_gateway_configuration"
+MARKER = _state_marker(
+    "confirm", "confirm", tool=TOOL, binding={"cluster_id": "cluster_1"}
+)
+MARKER_OTHER_CLUSTER = _state_marker(
+    "confirm", "confirm", tool=TOOL, binding={"cluster_id": "cluster_2"}
+)
 
 
 class TestGatewayManagerTools:
@@ -1129,6 +1135,48 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
             )
 
         self.mock_context.elicit.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_export_gateway_configuration_modern_state_for_other_cluster_raises(
+        self,
+    ):
+        """A state issued for cluster_2 plus an accept must not release cluster_1.
+
+        Mocked only: proves the tool binds cluster_id; the sealed-state
+        round trip over a real client is covered by integration testing.
+        """
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.request_state = MARKER_OTHER_CLUSTER
+        self.mock_context.input_responses = {
+            "confirm": ElicitResult(action="accept", content={"confirm": True})
+        }
+
+        with pytest.raises(AuthorizationException):
+            await export_gateway_configuration(
+                self.mock_context, cluster_id="cluster_1"
+            )
+
+    @pytest.mark.asyncio
+    async def test_export_gateway_configuration_refusal_has_constant_context(self):
+        """A declined export names why it was gated, never the contents."""
+        document = {"secrets": [{"name": "sec1", "value": "TOPSECRET"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.session = MagicMock()
+        self.mock_context.session.check_client_capability = MagicMock(return_value=True)
+        self.mock_context.elicit = AsyncMock(return_value=DeclinedElicitation())
+
+        with pytest.raises(AuthorizationException) as exc:
+            await export_gateway_configuration(
+                self.mock_context, cluster_id="cluster_1"
+            )
+
+        text = str(exc.value)
+        assert "(gateway configuration export contains secrets" in text
+        assert "TOPSECRET" not in text
+        assert "cluster_1" not in text
+        assert "DISABLE_ELICITATION" not in text
 
     @pytest.mark.asyncio
     async def test_export_gateway_configuration_modern_empty_responses_raises(self):

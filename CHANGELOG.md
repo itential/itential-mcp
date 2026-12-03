@@ -37,7 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   type is now `ExportGatewayConfigurationResponse | InputRequiredResult`; the
   published output schema is unchanged. On the modern flow
   the confirmation is bound to a server-sealed request_state, so an up-front
-  forged accept fails closed on a single-process server; multi-replica
+  forged accept fails closed on a single-process server, and the
+  confirmation is bound to the request arguments (a state issued for one
+  export cannot be reused for another); multi-replica
   deployments will need a shared request-state key. The prompt still depends
   on the host showing it.
 - Container image moved to Python 3.14 (builder and runtime stages). The lock

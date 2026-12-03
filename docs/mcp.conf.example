@@ -109,6 +109,9 @@
 # Note: the server cannot prove a human saw the prompt; it depends on the
 # host showing it.  On 2026-07-28 clients the answer is bound to a
 # server-sealed request state, so an up-front forged answer is refused.
+# The request-state binding is intended for single-process servers;
+# multi-replica deployments will need a shared request-state key, which is
+# not yet configurable.
 #
 # Note: this setting is scoped to confirmation prompts only and is a
 # security downgrade; it does not skip collecting required input.

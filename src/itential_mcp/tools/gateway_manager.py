@@ -31,6 +31,7 @@ _CONFIRM_MESSAGE = (
     "This gateway configuration export contains secrets or user "
     "credentials. Confirm to proceed and return the export?"
 )
+_REFUSAL_CONTEXT = "gateway configuration export contains secrets or user credentials"
 
 
 def _export_contains_sensitive_data(document: dict[str, Any]) -> bool:
@@ -259,7 +260,9 @@ async def export_gateway_configuration(
     On 2026-07-28 clients the confirmation is bound to a server-sealed
     request_state: the document is only released when the client echoes back
     the state issued on the first round, so an accept supplied up front
-    without it fails closed on a single-process server. Multi-replica
+    without it fails closed on a single-process server. The state is also
+    bound to cluster_id, so a state issued for one cluster is refused for
+    another. Multi-replica
     deployments would need a shared request-state key, which is not
     configurable here yet. The prompt still depends on the host actually
     showing it to a human, and a misbehaving handshake-era client can still
@@ -293,8 +296,15 @@ async def export_gateway_configuration(
     if not _export_contains_sensitive_data(document):
         return models.ExportGatewayConfigurationResponse(document)
 
+    # Bind the confirmation to this tool and the argument that selects the
+    # export, so a state issued for one cluster cannot release another.
     outcome = await require_confirmation(
-        ctx, message=_CONFIRM_MESSAGE, key=_CONFIRM_KEY
+        ctx,
+        message=_CONFIRM_MESSAGE,
+        key=_CONFIRM_KEY,
+        tool="export_gateway_configuration",
+        binding={"cluster_id": cluster_id},
+        refusal_context=_REFUSAL_CONTEXT,
     )
 
     if isinstance(outcome, InputRequiredResult):

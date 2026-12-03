@@ -13,6 +13,8 @@ real config precedence. Those are covered by integration testing.
 
 from __future__ import annotations
 
+import math
+
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -23,6 +25,7 @@ from fastmcp.server.elicitation import (
     CancelledElicitation,
     DeclinedElicitation,
 )
+from mcp.shared.exceptions import NoBackChannelError
 from mcp.types import ElicitResult, InputRequiredResult
 
 from itential_mcp.core.exceptions import AuthorizationException
@@ -33,8 +36,8 @@ from itential_mcp.utilities.elicitation import (
     require_confirmation,
 )
 
-CONFIRM_MARKER = _state_marker("confirm", ["confirm"])
-COLLECT_MARKER = _state_marker("collect", ["input"])
+CONFIRM_MARKER = _state_marker("confirm", "confirm")
+COLLECT_MARKER = _state_marker("collect", "input")
 
 SCHEMA = {
     "env": {"type": "string", "enum": ["dev", "prod"]},
@@ -306,3 +309,213 @@ class TestCollectInputModern:
         ctx.input_responses = {"input": answer}
         with pytest.raises(AuthorizationException):
             await collect_input(ctx, message="m", schema=SCHEMA, required=["env"])
+
+
+def _accept(content):
+    return ElicitResult(action="accept", content=content)
+
+
+class TestBinding:
+    @pytest.mark.asyncio
+    async def test_marker_depends_on_binding_and_tool(self):
+        a = _state_marker("confirm", "confirm", tool="t", binding={"c": "A"})
+        assert a == _state_marker("confirm", "confirm", tool="t", binding={"c": "A"})
+        assert a != _state_marker("confirm", "confirm", tool="t", binding={"c": "B"})
+        assert a != _state_marker("confirm", "confirm", tool="u", binding={"c": "A"})
+        assert _state_marker("confirm", "confirm") == _state_marker(
+            "confirm", "confirm", binding={}
+        )
+
+    @pytest.mark.asyncio
+    async def test_round_one_issues_bound_state_and_same_binding_succeeds(self):
+        ctx = make_ctx(modern=True)
+        first = await require_confirmation(
+            ctx, message="m", tool="t", binding={"cluster_id": "A"}
+        )
+        assert isinstance(first, InputRequiredResult)
+        ctx.request_state = first.request_state
+        ctx.input_responses = {"confirm": _accept({"confirm": True})}
+        assert (
+            await require_confirmation(
+                ctx, message="m", tool="t", binding={"cluster_id": "A"}
+            )
+            is None
+        )
+
+    @pytest.mark.asyncio
+    async def test_state_for_cluster_a_refused_for_cluster_b(self):
+        ctx = make_ctx(modern=True)
+        first = await require_confirmation(
+            ctx, message="m", tool="t", binding={"cluster_id": "A"}
+        )
+        ctx.request_state = first.request_state
+        ctx.input_responses = {"confirm": _accept({"confirm": True})}
+        with pytest.raises(AuthorizationException):
+            await require_confirmation(
+                ctx, message="m", tool="t", binding={"cluster_id": "B"}
+            )
+
+    @pytest.mark.asyncio
+    async def test_state_for_other_tool_refused(self):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = _state_marker(
+            "confirm", "confirm", tool="other", binding={"cluster_id": "A"}
+        )
+        ctx.input_responses = {"confirm": _accept({"confirm": True})}
+        with pytest.raises(AuthorizationException):
+            await require_confirmation(
+                ctx, message="m", tool="t", binding={"cluster_id": "A"}
+            )
+
+    @pytest.mark.asyncio
+    async def test_unbound_state_refused_for_bound_call(self):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = CONFIRM_MARKER
+        ctx.input_responses = {"confirm": _accept({"confirm": True})}
+        with pytest.raises(AuthorizationException):
+            await require_confirmation(ctx, message="m", binding={"c": "A"})
+
+    @pytest.mark.asyncio
+    async def test_collect_binding(self):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = _state_marker("collect", "input", binding={"c": "A"})
+        ctx.input_responses = {"input": _accept({"env": "dev"})}
+        out = await collect_input(ctx, message="m", schema=SCHEMA, binding={"c": "A"})
+        assert out.values == {"env": "dev"}
+        with pytest.raises(AuthorizationException):
+            await collect_input(ctx, message="m", schema=SCHEMA, binding={"c": "B"})
+
+
+class TestHardening:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("prop", "value"),
+        [
+            ({"type": "integer", "enum": [1]}, True),
+            ({"type": "integer", "enum": [0]}, False),
+            ({"type": "boolean", "enum": [True]}, 1),
+            ({"type": "number", "enum": [1.5]}, 2.5),
+            ({"type": "number"}, float("nan")),
+            ({"type": "number"}, math.inf),
+            ({"type": "number"}, True),
+        ],
+    )
+    async def test_bad_values_refused(self, prop, value):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = COLLECT_MARKER
+        ctx.input_responses = {"input": _accept({"v": value})}
+        with pytest.raises(AuthorizationException):
+            await collect_input(ctx, message="m", schema={"v": prop})
+
+    @pytest.mark.asyncio
+    async def test_enum_exact_member_accepted(self):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = COLLECT_MARKER
+        ctx.input_responses = {"input": _accept({"v": 1})}
+        out = await collect_input(
+            ctx, message="m", schema={"v": {"type": "integer", "enum": [1]}}
+        )
+        assert out.values == {"v": 1}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "prop", [{}, {"type": "array"}, {"type": "object"}, {"type": None}, "x"]
+    )
+    @pytest.mark.parametrize("modern", [False, True])
+    async def test_unsupported_schema_type_refused(self, prop, modern):
+        ctx = make_ctx(modern=modern)
+        ctx.request_state = _state_marker("collect", "input")
+        ctx.input_responses = {"input": _accept({"v": "x"})}
+        ctx.session.elicit_form.return_value = _accept({"v": "x"})
+        with pytest.raises(AuthorizationException):
+            await collect_input(ctx, message="m", schema={"v": prop})
+
+    @pytest.mark.asyncio
+    async def test_non_dict_input_responses_refused(self):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = CONFIRM_MARKER
+        ctx.input_responses = ["confirm"]
+        with pytest.raises(AuthorizationException):
+            await require_confirmation(ctx, message="m")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("action", ["ACCEPT", "Accept", " accept", "accepted", ""])
+    async def test_action_must_be_literal_accept(self, action):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = CONFIRM_MARKER
+        answer = MagicMock()
+        answer.action = action
+        answer.content = {"confirm": True}
+        ctx.input_responses = {"confirm": answer}
+        with pytest.raises(AuthorizationException):
+            await require_confirmation(ctx, message="m")
+
+    @pytest.mark.asyncio
+    async def test_no_back_channel_confirm(self):
+        ctx = make_ctx()
+        ctx.elicit.side_effect = NoBackChannelError("elicitation/create")
+        with pytest.raises(AuthorizationException) as exc:
+            await require_confirmation(ctx, message="m")
+        assert "elicitation/create" not in str(exc.value)
+        assert "DISABLE_ELICITATION" not in str(exc.value)
+
+    @pytest.mark.asyncio
+    async def test_no_back_channel_collect(self):
+        ctx = make_ctx()
+        ctx.session.elicit_form.side_effect = NoBackChannelError("x")
+        with pytest.raises(AuthorizationException):
+            await collect_input(ctx, message="m", schema=SCHEMA)
+
+
+class TestRefusalContext:
+    @pytest.mark.asyncio
+    async def test_default_has_no_parentheses(self):
+        ctx = make_ctx()
+        ctx.elicit.return_value = DeclinedElicitation()
+        with pytest.raises(AuthorizationException) as exc:
+            await require_confirmation(ctx, message="m")
+        assert (
+            str(exc.value) == "request refused: the operator did not grant the request"
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("modern", [False, True])
+    async def test_context_appended_confirm(self, modern):
+        ctx = make_ctx(modern=modern)
+        ctx.elicit.return_value = AcceptedElicitation(data=False)
+        ctx.request_state = CONFIRM_MARKER
+        ctx.input_responses = {"confirm": _accept({"confirm": False})}
+        with pytest.raises(AuthorizationException) as exc:
+            await require_confirmation(ctx, message="m", refusal_context="why")
+        assert str(exc.value).endswith("(why)")
+
+    @pytest.mark.asyncio
+    async def test_context_appended_on_forged_state_and_collect(self):
+        ctx = make_ctx(modern=True)
+        ctx.request_state = "forged"
+        ctx.input_responses = {"input": _accept({"env": "dev"})}
+        with pytest.raises(AuthorizationException) as exc:
+            await collect_input(ctx, message="m", schema=SCHEMA, refusal_context="why")
+        assert str(exc.value).endswith("(why)")
+
+    @pytest.mark.asyncio
+    async def test_incapable_message_is_neutral(self):
+        ctx = make_ctx(capable=False)
+        with pytest.raises(AuthorizationException) as exc:
+            await collect_input(ctx, message="m", schema=SCHEMA)
+        assert "elicitation prompts" in str(exc.value)
+        assert "confirmation" not in str(exc.value)
+        assert "DISABLE_ELICITATION" not in str(exc.value)
+
+
+class TestDisableFlagScope:
+    @pytest.mark.asyncio
+    async def test_flag_short_circuits_only_confirmation(self, cfg):
+        cfg.server.disable_elicitation = True
+        ctx = make_ctx()
+        assert await require_confirmation(ctx, message="m", binding={"c": "A"}) is None
+        ctx.elicit.assert_not_called()
+        ctx.session.elicit_form.return_value = _accept({"env": "dev"})
+        out = await collect_input(ctx, message="m", schema=SCHEMA)
+        assert out.values == {"env": "dev"}
+        ctx.session.elicit_form.assert_called_once()
