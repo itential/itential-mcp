@@ -491,6 +491,17 @@
 #
 # shutdown_timeout = 5
 
+# Remove exception text from exported spans.  A failed tool call otherwise
+# exports the exception message, stack trace and span status description,
+# which can include Platform URLs, response bodies, identifiers and local
+# file paths.  When true, those are removed before export; the exception
+# type, error.type and the error status code are still exported.
+#
+# Default value: false
+# Environment variable: ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS
+#
+# redact_exceptions = false
+
 # Dynamic Tool Configuration
 # ===========================
 # 

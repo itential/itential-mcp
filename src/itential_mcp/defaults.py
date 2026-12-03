@@ -100,3 +100,4 @@ ITENTIAL_MCP_TELEMETRY_RESOURCE_ATTRIBUTES = None  # Extra resource attrs, csv k
 ITENTIAL_MCP_TELEMETRY_INSECURE = False  # Plaintext gRPC (no TLS) to the collector
 ITENTIAL_MCP_TELEMETRY_CERTIFICATE_FILE = None  # CA bundle to verify the collector
 ITENTIAL_MCP_TELEMETRY_SHUTDOWN_TIMEOUT = 5.0  # Seconds to flush spans at exit
+ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS = False  # Strip exception text from spans
