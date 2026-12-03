@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   paths; see the privacy section of `docs/observability.md`.
 
 ### Fixed
+- `itential-mcp test --format json` no longer uses the deprecated
+  `datetime.utcnow()` for its `timestamp`. The format is unchanged
+  (`...Z` suffix, UTC).
 - `get_device_configuration` now returns its declared response model instead
   of a bare string, which removes a pydantic serializer warning logged when
   the tool is called. The tool's output is unchanged.
