@@ -127,6 +127,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   range, tox note, CLI exit behavior) (#433)
 - Update agent docs for the supported Python range (#434)
 
+## [0.15.1] - 2026-12-03
+
+### Security
+- Refresh `uv.lock` to clear transitive-dependency advisories (no
+  `pyproject.toml` changes; all are transitive pins):
+  - joserfc 1.7.4 -> 1.7.6, resolving high GHSA-jpxq-7h8p-2q76 (patched
+    1.7.5) and medium GHSA-9pg5-8c7x-5hfx (patched 1.7.6)
+  - opentelemetry-api 1.45.1 -> 1.45.2, resolving medium GHSA-mf5v-w3w3-f6cg
+  - dnspython 2.9.0 -> 2.9.2 on Python 3.11+, resolving high
+    GHSA-vvf4-9x63-8xvv (patched 2.9.2). dnspython 2.9.2 requires Python
+    3.11+, so the Python 3.10 branch of the lock stays on 2.8.0 and the
+    corresponding Dependabot alert cannot be fixed without raising the
+    `requires-python` floor. dnspython is only a transitive dependency (via
+    `email-validator`) and is not used directly.
+
 ## [0.15.0] - 2026-10-30
 
 ### Added
