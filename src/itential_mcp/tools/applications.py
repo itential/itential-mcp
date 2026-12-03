@@ -8,7 +8,10 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from mcp.types import InputRequiredResult
+
 from itential_mcp.models import applications as models
+from itential_mcp.utilities.elicitation import Elicitable, require_confirmation
 from itential_mcp.utilities.tool import annotate
 
 
@@ -100,6 +103,10 @@ async def start_application(
     return models.StartApplicationResponse(name=data["id"], state=data["state"])
 
 
+_STOP_APPLICATION_CONFIRM_MESSAGE = "Confirm to stop application '{name}'?"
+_STOP_APPLICATION_REFUSAL_CONTEXT = "stop application"
+
+
 @annotate(
     read_only=False,
     destructive=True,
@@ -112,7 +119,7 @@ async def stop_application(
     timeout: Annotated[
         int, Field(description="Timeout waiting for application to stop", default=10)
     ],
-) -> models.StopApplicationResponse:
+) -> Elicitable[models.StopApplicationResponse]:
     """
     Stop an application on Itential Platform.
 
@@ -127,10 +134,12 @@ async def stop_application(
         timeout (int): Seconds to wait for application to reach STOPPED state
 
     Returns:
-        StopApplicationResponse: An object that represents the stop
-            operation for the application
+        StopApplicationResponse | InputRequiredResult: An object that
+            represents the stop operation for the application
 
     Raises:
+        AuthorizationException: If the operator declines the confirmation, or
+            the connected client cannot be asked for it
         TimeoutExceededError: If application doesn't reach STOPPED state within timeout
         InvalidStateError: If application is in DEAD or DELETED state
 
@@ -139,9 +148,23 @@ async def stop_application(
         - Function polls application state every second until timeout
     """
     await ctx.debug("inside stop_application(...)")
+
+    outcome = await require_confirmation(
+        ctx,
+        message=_STOP_APPLICATION_CONFIRM_MESSAGE.format(name=name),
+        refusal_context=_STOP_APPLICATION_REFUSAL_CONTEXT,
+    )
+
+    if isinstance(outcome, InputRequiredResult):
+        return outcome
+
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.applications.stop_application(name=name, timeout=timeout)
     return models.StopApplicationResponse(name=data["id"], state=data["state"])
+
+
+_RESTART_APPLICATION_CONFIRM_MESSAGE = "Confirm to restart application '{name}'?"
+_RESTART_APPLICATION_REFUSAL_CONTEXT = "restart application"
 
 
 @annotate(
@@ -156,7 +179,7 @@ async def restart_application(
     timeout: Annotated[
         int, Field(description="Timeout waiting for application to restart", default=10)
     ],
-) -> models.RestartApplicationResponse:
+) -> Elicitable[models.RestartApplicationResponse]:
     """
     Restart an application on Itential Platform.
 
@@ -170,10 +193,12 @@ async def restart_application(
         timeout (int): Seconds to wait for application to return to RUNNING state
 
     Returns:
-        RestartApplicationResponse: An object that provides the operational
-            status of the restart application action
+        RestartApplicationResponse | InputRequiredResult: An object that
+            provides the operational status of the restart application action
 
     Raises:
+        AuthorizationException: If the operator declines the confirmation, or
+            the connected client cannot be asked for it
         TimeoutExceededError: If application doesn't return to RUNNING state within timeout
         InvalidStateError: If application is not in RUNNING state initially
 
@@ -184,6 +209,16 @@ async def restart_application(
         - Function polls application state every second until timeout
     """
     await ctx.debug("inside restart_application(...)")
+
+    outcome = await require_confirmation(
+        ctx,
+        message=_RESTART_APPLICATION_CONFIRM_MESSAGE.format(name=name),
+        refusal_context=_RESTART_APPLICATION_REFUSAL_CONTEXT,
+    )
+
+    if isinstance(outcome, InputRequiredResult):
+        return outcome
+
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.applications.restart_application(name=name, timeout=timeout)
     return models.RestartApplicationResponse(name=data["id"], state=data["state"])

@@ -43,8 +43,8 @@ ITENTIAL_MCP_SERVER_TEST_CONNECTION_ON_STARTUP = (
 ITENTIAL_MCP_SERVER_STARTUP_TEST_TIMEOUT = (
     30  # Timeout for startup connection test in seconds
 )
-ITENTIAL_MCP_SERVER_DISABLE_ELICITATION = (
-    False  # Skip confirmation prompt on sensitive exports (security downgrade)
+ITENTIAL_MCP_SERVER_ENABLE_ELICITATION = (
+    False  # Ask the operator to confirm sensitive tool calls (opt-in)
 )
 ITENTIAL_MCP_SERVER_AUTH_TYPE = "none"  # Authentication provider type
 ITENTIAL_MCP_SERVER_AUTH_JWKS_URI = None  # JWKS URI for JWT validation

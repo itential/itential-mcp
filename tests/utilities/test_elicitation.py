@@ -9,7 +9,7 @@ seals/unseals request_state on the wire (and so binds it to the tool, the
 arguments and the principal), that a real client cannot forge it, that
 ctx.elicit raises on the modern era, that a real client populates
 ``session.client_capabilities`` from its per-request metadata, that a union
-output schema stays ``type: object`` on both eras, or that disable_elicitation
+output schema stays ``type: object`` on both eras, or that enable_elicitation
 resolves through real config precedence. Those are covered by in-process
 real-client round trips and integration testing.
 
@@ -84,7 +84,7 @@ def make_ctx(
 @pytest.fixture(autouse=True)
 def cfg():
     mock = MagicMock()
-    mock.server.disable_elicitation = False
+    mock.server.enable_elicitation = True
     with patch("itential_mcp.config.get", return_value=mock):
         yield mock
 
@@ -112,7 +112,7 @@ class TestRequireConfirmationHandshake:
         ctx.elicit.return_value = result
         with pytest.raises(AuthorizationException) as exc:
             await require_confirmation(ctx, message="ok?")
-        assert "DISABLE_ELICITATION" not in str(exc.value)
+        assert "ENABLE_ELICITATION" not in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_incapable_client_raises_without_elicit(self):
@@ -122,11 +122,11 @@ class TestRequireConfirmationHandshake:
         ctx.elicit.assert_not_called()
 
 
-class TestRequireConfirmationDisabled:
+class TestRequireConfirmationOptOut:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("modern", [False, True])
-    async def test_disable_flag_returns_none(self, cfg, modern):
-        cfg.server.disable_elicitation = True
+    async def test_flag_off_returns_none(self, cfg, modern):
+        cfg.server.enable_elicitation = False
         ctx = make_ctx(modern=modern)
         assert await require_confirmation(ctx, message="ok?") is None
         ctx.elicit.assert_not_called()
@@ -257,8 +257,8 @@ class TestCollectInputHandshake:
         ctx.session.elicit_form.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_disable_flag_does_not_short_circuit(self, cfg):
-        cfg.server.disable_elicitation = True
+    async def test_flag_off_does_not_short_circuit(self, cfg):
+        cfg.server.enable_elicitation = False
         ctx = make_ctx()
         ctx.session.elicit_form.return_value = ElicitResult(
             action="accept", content={"env": "prod"}
@@ -268,8 +268,8 @@ class TestCollectInputHandshake:
         ctx.session.elicit_form.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_disable_flag_modern_still_asks(self, cfg):
-        cfg.server.disable_elicitation = True
+    async def test_flag_off_modern_still_asks(self, cfg):
+        cfg.server.enable_elicitation = False
         ctx = make_ctx(modern=True)
         out = await collect_input(ctx, message="m", schema=SCHEMA)
         assert isinstance(out, InputRequiredResult)
@@ -405,7 +405,7 @@ class TestHardening:
         with pytest.raises(AuthorizationException) as exc:
             await require_confirmation(ctx, message="m")
         assert "elicitation/create" not in str(exc.value)
-        assert "DISABLE_ELICITATION" not in str(exc.value)
+        assert "ENABLE_ELICITATION" not in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_no_back_channel_collect(self):
@@ -453,13 +453,13 @@ class TestRefusalContext:
             await collect_input(ctx, message="m", schema=SCHEMA)
         assert "elicitation prompts" in str(exc.value)
         assert "confirmation" not in str(exc.value)
-        assert "DISABLE_ELICITATION" not in str(exc.value)
+        assert "ENABLE_ELICITATION" not in str(exc.value)
 
 
-class TestDisableFlagScope:
+class TestEnableFlagScope:
     @pytest.mark.asyncio
     async def test_flag_short_circuits_only_confirmation(self, cfg):
-        cfg.server.disable_elicitation = True
+        cfg.server.enable_elicitation = False
         ctx = make_ctx()
         assert await require_confirmation(ctx, message="m") is None
         ctx.elicit.assert_not_called()
@@ -555,7 +555,7 @@ class TestCapabilityCheck:
         text = str(exc.value)
         assert "does not support elicitation prompts" in text
         assert text.endswith("(why)")
-        assert "DISABLE_ELICITATION" not in text
+        assert "ENABLE_ELICITATION" not in text
         ctx.elicit.assert_not_called()
 
     @pytest.mark.asyncio
@@ -596,14 +596,14 @@ class TestCapabilityCheck:
             await require_confirmation(ctx, message="m")
 
     @pytest.mark.asyncio
-    async def test_disable_flag_skips_prompt_even_for_non_declaring_client(self, cfg):
-        cfg.server.disable_elicitation = True
+    async def test_flag_off_skips_prompt_even_for_non_declaring_client(self, cfg):
+        cfg.server.enable_elicitation = False
         ctx = make_ctx(modern=True, capabilities=None)
         assert await require_confirmation(ctx, message="m") is None
 
     @pytest.mark.asyncio
-    async def test_disable_flag_does_not_excuse_collect(self, cfg):
-        cfg.server.disable_elicitation = True
+    async def test_flag_off_does_not_excuse_collect(self, cfg):
+        cfg.server.enable_elicitation = False
         ctx = make_ctx(modern=True, capabilities=None)
         with pytest.raises(AuthorizationException):
             await collect_input(ctx, message="m", schema=SCHEMA)

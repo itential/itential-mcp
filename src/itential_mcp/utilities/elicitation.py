@@ -12,12 +12,12 @@ prompt says).
 Two public entry points are provided:
 
 - `require_confirmation` -- a yes/no gate. It is the only function that
-  honors the ``disable_elicitation`` server setting, because that setting is
+  honors the ``enable_elicitation`` server setting, because that setting is
   scoped to confirmations.
 - `collect_input` -- gathers one or more values described by a property map
   restricted to the MCP form-elicitation schema subset (see `collect_input`
   for the exact contract). It is never short-circuited by
-  ``disable_elicitation``: turning confirmations off must not skip collecting
+  ``enable_elicitation``: leaving confirmations off must not skip collecting
   required input.
 
 Both return `InputRequiredResult` when a round must be handed back to the
@@ -850,11 +850,11 @@ async def require_confirmation(
 ) -> InputRequiredResult | None:
     """Require explicit operator confirmation before proceeding.
 
-    Returns None when the caller may proceed: the operator confirmed, or the
-    ``disable_elicitation`` server setting is enabled (a deliberate security
-    downgrade; this is the only place that setting is honored). With the
-    setting enabled the prompt is skipped entirely, so a client that did not
-    declare elicitation is not refused either.
+    Confirmations are opt-in. Unless the ``enable_elicitation`` server setting
+    is enabled (the default is off; this is the only place that setting is
+    honored), this returns None immediately: no prompt is shown and the client
+    capability is not checked. With the setting enabled it returns None only
+    when the operator confirmed.
 
     On 2026-07-28 clients the retry's unforgeability and its binding to the
     original tool call (tool name, full arguments, short lifetime and, when
@@ -884,8 +884,8 @@ async def require_confirmation(
             answer was false, missing or malformed, or the client did not
             declare (or cannot be asked via) elicitation
     """
-    if config.get().server.disable_elicitation:
-        logger.debug("disable_elicitation is set; skipping confirmation prompt")
+    if not config.get().server.enable_elicitation:
+        logger.debug("enable_elicitation is not set; skipping confirmation prompt")
         return None
 
     prop: dict[str, Any] = {"type": "boolean", "title": title or "Confirm"}
@@ -922,7 +922,7 @@ async def collect_input(
 ) -> InputRequiredResult | CollectedInput:
     """Collect validated values from the operator.
 
-    Not affected by ``disable_elicitation``: disabling confirmations never
+    Not affected by ``enable_elicitation``: leaving confirmations off never
     skips collecting required input.
 
     Schema contract. ``schema`` maps field names to property maps limited to

@@ -948,28 +948,28 @@ itential-mcp call run_workflow --params '{"name":"MyWorkflow","async":true}'
 
 ### Gateway Export Refused: Client Does Not Support Elicitation
 
-**Problem:** `export_gateway_configuration` fails instead of returning the exported document.
+**Problem:** With elicitation enabled, `export_gateway_configuration` fails instead of returning the exported document.
 
 ```bash
 # Error message:
 request refused: the connected client does not support elicitation prompts (gateway configuration export contains secrets or user credentials)
 ```
 
-**Cause:** Gateway configuration exports that contain secrets or user credentials require explicit operator confirmation before they are returned. The server asks the connected MCP client to show a confirmation prompt (elicitation). If the client did not declare elicitation support (with form support on the 2026-07-28 protocol era), the server refuses to release the export rather than skipping the confirmation. Some hosts, such as Claude Desktop, do not advertise elicitation. Declining the prompt, or answering anything other than an explicit accept, also results in a refusal.
+**Cause:** Operator confirmation is off by default. When an operator enables `enable_elicitation`, gateway configuration exports that contain secrets or user credentials require explicit confirmation before they are returned, and the server asks the connected MCP client to show a confirmation prompt (elicitation). If the client did not declare elicitation support (with form support on the 2026-07-28 protocol era), the server refuses to release the export rather than skipping the confirmation. Some hosts, such as Claude Desktop, do not advertise elicitation. Declining the prompt, or answering anything other than an explicit accept, also results in a refusal. The same applies to `restart_adapter`, `stop_adapter`, `restart_application`, `stop_application` and `delete_inventory`.
 
 **Solution:**
 
 1. Use an MCP client that supports elicitation, and confirm the prompt when it appears. The prompt still depends on the host actually displaying it.
-2. If your client cannot show confirmation prompts and you accept the risk, an operator can opt out. This is a security downgrade: with it enabled, exports containing secrets or user credentials are returned without any confirmation. It is off by default, only skips confirmations (it does not skip collecting required input), and can only be set through the environment or the configuration file, not on the command line:
+2. If your client cannot show confirmation prompts, leave `enable_elicitation` off (the default). Confirmation is a hardening step you opt into. It only affects confirmations (it does not affect collecting required input) and can only be set through the environment or the configuration file, not on the command line:
 
 ```bash
 # Environment variable
-export ITENTIAL_MCP_SERVER_DISABLE_ELICITATION=true
+export ITENTIAL_MCP_SERVER_ENABLE_ELICITATION=true
 ```
 
 ```ini
 # Configuration file, [server] section
-disable_elicitation = true
+enable_elicitation = true
 ```
 
 See [mcp.conf.example](mcp.conf.example) for the full option description.

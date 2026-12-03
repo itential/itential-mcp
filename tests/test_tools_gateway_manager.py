@@ -78,9 +78,9 @@ class TestGatewayManagerTools:
         # tests exercise the ctx.elicit() path; modern-era tests override it.
         self.mock_context.request_context.protocol_version = "2025-11-25"
 
-        # Default config: elicitation enabled (disable_elicitation False).
+        # Default config: elicitation enabled (enable_elicitation True).
         self.mock_config = MagicMock()
-        self.mock_config.server.disable_elicitation = False
+        self.mock_config.server.enable_elicitation = True
         patcher = patch(
             "itential_mcp.config.get",
             return_value=self.mock_config,
@@ -1018,11 +1018,11 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         self.mock_context.session.check_client_capability.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_export_gateway_configuration_disable_elicitation_returns(self):
-        """disable_elicitation returns a sensitive export with no prompt."""
+    async def test_export_gateway_configuration_elicitation_off_returns(self):
+        """With enable_elicitation off, a sensitive export returns with no prompt."""
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
-        self.mock_config.server.disable_elicitation = True
+        self.mock_config.server.enable_elicitation = False
         self.mock_context.session = MagicMock()
         self.mock_context.session.check_client_capability = MagicMock()
         self.mock_context.elicit = AsyncMock()
@@ -1203,7 +1203,7 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         assert "(gateway configuration export contains secrets" in text
         assert "TOPSECRET" not in text
         assert "cluster_1" not in text
-        assert "DISABLE_ELICITATION" not in text
+        assert "ENABLE_ELICITATION" not in text
 
     @pytest.mark.asyncio
     async def test_export_gateway_configuration_modern_empty_responses_raises(self):
@@ -1708,7 +1708,7 @@ async def test_export_tool_description_omits_operator_flag():
     tool = next(t for t in tools if t.name == "export_gateway_configuration")
     desc = tool.description or ""
     assert desc
-    assert "DISABLE_ELICITATION" not in desc
-    assert "disable_elicitation" not in desc
+    assert "ENABLE_ELICITATION" not in desc
+    assert "enable_elicitation" not in desc
     assert "request_state" not in desc
     assert "replica" not in desc.lower()

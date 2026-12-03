@@ -30,8 +30,8 @@ The following tags are available for filtering tools based on their functionalit
 
 - **get_adapters** - Get all adapters configured on the Itential Platform instance
 - **start_adapter** - Start an adapter on Itential Platform with timeout and state validation
-- **stop_adapter** - Stop an adapter on Itential Platform with timeout and state validation
-- **restart_adapter** - Restart an adapter on Itential Platform with timeout and state validation
+- **stop_adapter** - Stop an adapter on Itential Platform with timeout and state validation. Asks for operator confirmation when `enable_elicitation` is on
+- **restart_adapter** - Restart an adapter on Itential Platform with timeout and state validation. Asks for operator confirmation when `enable_elicitation` is on
 
 ## Agent Session Manager (`agent_session_manager.py`)
 **Group Tags:** `agent_session_manager`
@@ -47,8 +47,8 @@ The following tags are available for filtering tools based on their functionalit
 
 - **get_applications** - Get all applications configured on the Itential Platform instance
 - **start_application** - Start an application on Itential Platform with timeout and state validation
-- **stop_application** - Stop an application on Itential Platform with timeout and state validation
-- **restart_application** - Restart an application on Itential Platform with timeout and state validation
+- **stop_application** - Stop an application on Itential Platform with timeout and state validation. Asks for operator confirmation when `enable_elicitation` is on
+- **restart_application** - Restart an application on Itential Platform with timeout and state validation. Asks for operator confirmation when `enable_elicitation` is on
 
 ## Command Templates (`command_templates.py`)
 **Group Tags:** `automation_studio`
@@ -127,7 +127,7 @@ The following tags are available for filtering tools based on their functionalit
 - **describe_inventory** - Get detailed information about a specific inventory
 - **create_inventory** - Create a new inventory and optionally populate it with devices
 - **add_nodes_to_inventory** - Add nodes in bulk to an existing inventory
-- **delete_inventory** - Delete an inventory from Itential Platform
+- **delete_inventory** - Delete an inventory from Itential Platform. Asks for operator confirmation when `enable_elicitation` is on
 
 ## Lifecycle Manager (`lifecycle_manager.py`)
 **Group Tags:** `lifecycle_manager`

@@ -8,7 +8,10 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from mcp.types import InputRequiredResult
+
 from itential_mcp.models import adapters as models
+from itential_mcp.utilities.elicitation import Elicitable, require_confirmation
 from itential_mcp.utilities.tool import annotate
 
 
@@ -95,6 +98,10 @@ async def start_adapter(
     return models.StartAdapterResponse(name=data["id"], state=data["state"])
 
 
+_STOP_ADAPTER_CONFIRM_MESSAGE = "Confirm to stop adapter '{name}'?"
+_STOP_ADAPTER_REFUSAL_CONTEXT = "stop adapter"
+
+
 @annotate(
     read_only=False,
     destructive=True,
@@ -107,7 +114,7 @@ async def stop_adapter(
     timeout: Annotated[
         int, Field(description="Timeout waiting for adapter to stop", default=10)
     ],
-) -> models.StopAdapterResponse:
+) -> Elicitable[models.StopAdapterResponse]:
     """
     Stop an adapter on Itential Platform.
 
@@ -122,10 +129,12 @@ async def stop_adapter(
         timeout (int): Seconds to wait for adapter to reach STOPPED state
 
     Returns:
-        StopAdapterResponse: Response object that indicates the status of
-            the stop adapter operation
+        StopAdapterResponse | InputRequiredResult: Response object that
+            indicates the status of the stop adapter operation
 
     Raises:
+        AuthorizationException: If the operator declines the confirmation, or
+            the connected client cannot be asked for it
         TimeoutExceededError: If adapter doesn't reach STOPPED state within timeout
         InvalidStateError: If adapter is in DEAD or DELETED state
 
@@ -134,9 +143,23 @@ async def stop_adapter(
         - Function polls adapter state every second until timeout
     """
     await ctx.debug("inside stop_adapter(...)")
+
+    outcome = await require_confirmation(
+        ctx,
+        message=_STOP_ADAPTER_CONFIRM_MESSAGE.format(name=name),
+        refusal_context=_STOP_ADAPTER_REFUSAL_CONTEXT,
+    )
+
+    if isinstance(outcome, InputRequiredResult):
+        return outcome
+
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.adapters.stop_adapter(name=name, timeout=timeout)
     return models.StopAdapterResponse(name=data["id"], state=data["state"])
+
+
+_RESTART_ADAPTER_CONFIRM_MESSAGE = "Confirm to restart adapter '{name}'?"
+_RESTART_ADAPTER_REFUSAL_CONTEXT = "restart adapter"
 
 
 @annotate(
@@ -151,7 +174,7 @@ async def restart_adapter(
     timeout: Annotated[
         int, Field(description="Timeout waiting for adapter to restart", default=10)
     ],
-) -> models.RestartAdapterResponse:
+) -> Elicitable[models.RestartAdapterResponse]:
     """
     Restart an adapter on Itential Platform.
 
@@ -165,10 +188,12 @@ async def restart_adapter(
         timeout (int): Seconds to wait for adapter to return to RUNNING state
 
     Returns:
-        RestartAdapterResponse: Response object that indicates the status of
-            the restart adapter operation
+        RestartAdapterResponse | InputRequiredResult: Response object that
+            indicates the status of the restart adapter operation
 
     Raises:
+        AuthorizationException: If the operator declines the confirmation, or
+            the connected client cannot be asked for it
         TimeoutExceededError: If adapter doesn't return to RUNNING state within timeout
         InvalidStateError: If adapter is not in RUNNING state initially
 
@@ -179,6 +204,16 @@ async def restart_adapter(
         - Function polls adapter state every second until timeout
     """
     await ctx.debug("inside restart_adapter(...)")
+
+    outcome = await require_confirmation(
+        ctx,
+        message=_RESTART_ADAPTER_CONFIRM_MESSAGE.format(name=name),
+        refusal_context=_RESTART_ADAPTER_REFUSAL_CONTEXT,
+    )
+
+    if isinstance(outcome, InputRequiredResult):
+        return outcome
+
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.adapters.restart_adapter(name=name, timeout=timeout)
     return models.RestartAdapterResponse(name=data["id"], state=data["state"])

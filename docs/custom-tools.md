@@ -332,11 +332,11 @@ new_name = collected.values["new_name"]
 
 Things to keep in mind:
 
-- Each tool owns its own policy and copy. The helpers do not decide which calls need confirmation (the built-in `export_gateway_configuration` tool only asks when its export contains secrets or user credentials); your tool decides when to call them and what the prompt says.
-- Anything other than an explicit, valid accept is refused, and a client that did not declare elicitation support is refused rather than skipped.
+- Each tool owns its own policy and copy. The helpers do not decide which calls need confirmation (the built-in `export_gateway_configuration` tool, when confirmations are enabled, only asks when its export contains secrets or user credentials); your tool decides when to call them and what the prompt says.
+- When confirmations are enabled, anything other than an explicit, valid accept is refused, and a client that did not declare elicitation support is refused rather than skipped.
 - On the 2026-07-28 era the retry is protected by FastMCP's sealed request-state boundary, which uses a per-process key by default. Multi-replica deployments would need a shared request-state key, which this project does not yet make configurable.
 - The prompt depends on the host actually showing it. Neither mechanism proves a human saw it.
-- Operators can set `disable_elicitation` (`ITENTIAL_MCP_SERVER_DISABLE_ELICITATION`, off by default) to skip confirmations. This is a security downgrade, applies to `require_confirmation` only, and never skips `collect_input`. See [mcp.conf.example](mcp.conf.example).
+- Confirmations are opt-in. Operators enable them with `enable_elicitation` (`ITENTIAL_MCP_SERVER_ENABLE_ELICITATION`, off by default). While it is off, `require_confirmation` returns `None` immediately with no prompt and no capability check. The setting applies to `require_confirmation` only and never affects `collect_input`. See [mcp.conf.example](mcp.conf.example).
 - For a complete working reference, see `export_gateway_configuration` in `src/itential_mcp/tools/gateway_manager.py`.
 
 ## Loading Custom Tools
