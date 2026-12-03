@@ -1666,3 +1666,18 @@ class TestGatewayManagerErrorHandling:
 
         with pytest.raises(Exception):  # Could be KeyError or ValidationError
             await run_service(self.mock_context, "service", "cluster", None)
+
+
+@pytest.mark.asyncio
+async def test_export_tool_description_omits_operator_flag():
+    """The published tool description must not advertise the opt-out flag."""
+    from fastmcp import FastMCP
+
+    mcp = FastMCP("t")
+    mcp.tool(export_gateway_configuration)
+    tools = await mcp.list_tools()
+    tool = next(t for t in tools if t.name == "export_gateway_configuration")
+    desc = tool.description or ""
+    assert desc
+    assert "DISABLE_ELICITATION" not in desc
+    assert "disable_elicitation" not in desc

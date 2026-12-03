@@ -41,7 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmation is bound to the request arguments (a state issued for one
   export cannot be reused for another); multi-replica
   deployments will need a shared request-state key. The prompt still depends
-  on the host showing it.
+  on the host showing it. The internal confirmation helpers require an explicit
+  `tool` identity (no default) so a request state can never be bound to nothing;
+  the opt-out flag is documented for operators only and is no longer part of
+  the published tool description.
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
   dependencies resolve to releases with prebuilt 3.15 wheels.

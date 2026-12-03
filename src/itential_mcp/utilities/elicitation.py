@@ -172,7 +172,7 @@ def _state_marker(
     purpose: str,
     key: str,
     *,
-    tool: str | None = None,
+    tool: str,
     binding: Mapping[str, Any] | None = None,
 ) -> str:
     """Build the non-secret request_state marker for a round.
@@ -183,18 +183,26 @@ def _state_marker(
     Args:
         purpose (str): Either "confirm" or "collect"
         key (str): The input_requests key carried by the round
-        tool (str | None): Stable identity of the calling tool
+        tool (str): Stable identity of the calling tool
         binding (Mapping[str, Any] | None): Arguments the state is bound to
 
     Returns:
         str: The marker echoed back (sealed) by the client on the retry
+
+    Raises:
+        AuthorizationException: If the binding cannot be serialized
     """
-    payload = json.dumps(
-        {"tool": tool, "args": dict(binding or {})},
-        sort_keys=True,
-        separators=(",", ":"),
-        default=str,
-    ).encode()
+    try:
+        payload = json.dumps(
+            {"tool": tool, "args": dict(binding or {})},
+            sort_keys=True,
+            separators=(",", ":"),
+            default=str,
+        ).encode()
+    except (TypeError, ValueError, RecursionError):
+        # e.g. mixed key types under sort_keys or a circular binding; fail
+        # closed without echoing any of the binding's contents.
+        raise _refuse("the request binding is not supported") from None
     digest = hashlib.sha256(payload).hexdigest()[:32]
     return f"{_STATE_PREFIX}:{purpose}:{key}:{digest}"
 
@@ -448,7 +456,7 @@ async def _resolve(
     schema: Mapping[str, Any],
     required: Sequence[str],
     key: str,
-    tool: str | None = None,
+    tool: str,
     binding: Mapping[str, Any] | None = None,
     refusal_context: str | None = None,
 ) -> InputRequiredResult | dict[str, Any]:
@@ -463,7 +471,7 @@ async def _resolve(
         schema (Mapping[str, Any]): Field name to JSON-Schema property map
         required (Sequence[str]): Names of required fields
         key (str): The input_requests / input_responses key
-        tool (str | None): Stable identity of the calling tool
+        tool (str): Stable identity of the calling tool
         binding (Mapping[str, Any] | None): Arguments the state is bound to
         refusal_context (str | None): Constant text appended to refusals
 
@@ -497,7 +505,7 @@ async def _resolve_inner(
     schema: Mapping[str, Any],
     required: Sequence[str],
     key: str,
-    tool: str | None,
+    tool: str,
     binding: Mapping[str, Any] | None,
 ) -> InputRequiredResult | dict[str, Any]:
     """Resolve one round; refusals are `_Refusal` instances.
@@ -509,7 +517,7 @@ async def _resolve_inner(
         schema (Mapping[str, Any]): Field name to JSON-Schema property map
         required (Sequence[str]): Names of required fields
         key (str): The input_requests / input_responses key
-        tool (str | None): Stable identity of the calling tool
+        tool (str): Stable identity of the calling tool
         binding (Mapping[str, Any] | None): Arguments the state is bound to
 
     Returns:
@@ -578,7 +586,7 @@ async def require_confirmation(
     key: str = "confirm",
     title: str | None = None,
     description: str | None = None,
-    tool: str | None = None,
+    tool: str,
     binding: Mapping[str, Any] | None = None,
     refusal_context: str | None = None,
 ) -> InputRequiredResult | None:
@@ -594,11 +602,12 @@ async def require_confirmation(
         key (str): The input_requests key and confirmation field name
         title (str | None): Optional label for the confirmation field
         description (str | None): Optional help text for the field
-        tool (str | None): Stable identity of the calling tool, folded into
-            the request-state digest
+        tool (str): Stable identity of the calling tool (required), folded
+            into the request-state digest
         binding (Mapping[str, Any] | None): The arguments that select what is
             being protected; a state issued for one binding is refused for
-            another. None binds to no arguments.
+            another. None binds to no arguments (the tool
+            identity is always part of the digest).
         refusal_context (str | None): Constant text appended in parentheses
             to refusal messages. Never pass arguments or protected content.
 
@@ -647,7 +656,7 @@ async def collect_input(
     schema: Mapping[str, Any],
     required: Sequence[str] | None = None,
     key: str = "input",
-    tool: str | None = None,
+    tool: str,
     binding: Mapping[str, Any] | None = None,
     refusal_context: str | None = None,
 ) -> InputRequiredResult | CollectedInput:
@@ -663,8 +672,8 @@ async def collect_input(
             (for example ``{"env": {"type": "string", "enum": ["a", "b"]}}``)
         required (Sequence[str] | None): Names of required fields
         key (str): The input_requests key for this round
-        tool (str | None): Stable identity of the calling tool, folded into
-            the request-state digest
+        tool (str): Stable identity of the calling tool (required), folded
+            into the request-state digest
         binding (Mapping[str, Any] | None): The arguments the state is bound
             to; a state issued for one binding is refused for another
         refusal_context (str | None): Constant text appended in parentheses

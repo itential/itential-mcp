@@ -252,11 +252,6 @@ async def export_gateway_configuration(
     back-channel, the tool instead returns an InputRequiredResult asking the
     client to collect the confirmation and retry the call with the answer.
 
-    The confirmation can be disabled by setting
-    `ITENTIAL_MCP_SERVER_DISABLE_ELICITATION=true` (or `disable_elicitation`
-    in the `[server]` config section). This is a deliberate security
-    downgrade: sensitive exports are then returned without any prompt.
-
     On 2026-07-28 clients the confirmation is bound to a server-sealed
     request_state: the document is only released when the client echoes back
     the state issued on the first round, so an accept supplied up front
@@ -282,8 +277,7 @@ async def export_gateway_configuration(
         AuthorizationException: If the export contains secrets or user
             credentials and the operator declines confirmation, or if the
             connected client does not support the required confirmation
-            prompt (the confirmation prompt is skipped only when
-            disable_elicitation is enabled)
+            prompt
         Exception: If there is an error exporting the configuration from
             Gateway Manager
     """
