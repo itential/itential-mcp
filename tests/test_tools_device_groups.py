@@ -170,8 +170,6 @@ class TestGetDeviceGroups:
 
         await device_groups.get_device_groups(mock_context)
 
-        mock_context.debug.assert_called_once_with("inside get_device_groups(...)")
-
     @pytest.mark.asyncio
     async def test_get_device_groups_handles_missing_fields(self, mock_context):
         """Test get_device_groups handles missing optional fields gracefully"""
@@ -362,8 +360,6 @@ class TestCreateDeviceGroup:
             mock_context, name="Test", description=None, devices=[]
         )
 
-        mock_context.debug.assert_called_once_with("inside create_device_group(...)")
-
 
 class TestAddDevicesToGroup:
     """Test the add_devices_to_group tool function"""
@@ -463,8 +459,6 @@ class TestAddDevicesToGroup:
         )
 
         await device_groups.add_devices_to_group(mock_context, name="Test", devices=[])
-
-        mock_context.debug.assert_called_once_with("inside add_devices_to_group(...)")
 
     @pytest.mark.asyncio
     async def test_add_devices_to_group_not_found_propagates(self, mock_context):
@@ -648,10 +642,6 @@ class TestRemoveDevicesFromGroup:
 
         await device_groups.remove_devices_from_group(
             mock_context, name="Test", devices=[]
-        )
-
-        mock_context.debug.assert_called_once_with(
-            "inside remove_devices_from_group(...)"
         )
 
     @pytest.mark.asyncio

@@ -204,7 +204,6 @@ class TestHealthTool:
         result = await get_health(self.mock_context)
 
         # Verify context info was called
-        self.mock_context.debug.assert_called_once_with("inside get_health(...)")
 
         # Verify all service methods were called
         self.mock_health_service.get_status_health.assert_called_once()
@@ -408,7 +407,6 @@ class TestHealthTool:
             await get_health(self.mock_context)
 
         # Verify context info was called before error
-        self.mock_context.debug.assert_called_once_with("inside get_health(...)")
 
     @pytest.mark.asyncio
     async def test_get_health_context_setup(self):

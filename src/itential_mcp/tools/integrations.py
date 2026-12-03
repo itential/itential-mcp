@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.core import exceptions
 from itential_mcp.utilities.tool import annotate
 from itential_mcp.models import integrations as models
@@ -49,7 +51,7 @@ async def get_integrations(
     Raises:
         Exception: If there is an error retrieving integrations from the platform
     """
-    await ctx.debug("inside get_integrations(...)")
+    logging.debug("inside get_integrations(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -95,7 +97,7 @@ async def get_integration_models(
             - version: Model version from the OpenAPI spec info block
             - description: Optional model description
     """
-    await ctx.debug("inside get_integration_models(...)")
+    logging.debug("inside get_integration_models(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -149,7 +151,7 @@ async def create_integration_model(
         - Model identifier is derived from title:version in the OpenAPI spec info block
         - OpenAPI specification is validated before creation
     """
-    await ctx.debug("inside create_integration_model(...)")
+    logging.debug("inside create_integration_model(...)")
 
     model_id = f"{model['info']['title']}:{model['info']['version']}"
 

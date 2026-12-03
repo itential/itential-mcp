@@ -117,16 +117,3 @@ class TestRenderTemplateTool:
 
         call_kwargs = self.mock_cm_service.render_template.call_args
         assert call_kwargs.kwargs["variables"] == {"name": "World"}
-
-    @pytest.mark.asyncio
-    async def test_render_template_logs_entry(self):
-        """render_template must log entry via ctx.debug."""
-        self.mock_cm_service.render_template.return_value = "output"
-
-        await render_template(
-            self.mock_context,
-            template="t",
-            variables=None,
-        )
-
-        self.mock_context.debug.assert_called_once_with("inside render_template()")

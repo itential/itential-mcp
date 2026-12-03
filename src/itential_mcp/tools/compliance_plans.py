@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.models import compliance_plans as models
 from itential_mcp.utilities.tool import annotate
 
@@ -39,7 +41,7 @@ async def get_compliance_plans(
     Raises:
         Exception: If there is an error retrieving compliance plans from the platform
     """
-    await ctx.debug("inside get_compliance_plans(...)")
+    logging.debug("inside get_compliance_plans(...)")
     client = ctx.request_context.lifespan_context.get("client")
     results = await client.configuration_manager.get_compliance_plans()
     return models.GetCompliancePlansResponse(plans=results)
@@ -75,7 +77,7 @@ async def run_compliance_plan(
             instance, which typically indicates the plan has no devices
             or checks configured
     """
-    await ctx.debug("inside run_compliance_plan(...)")
+    logging.debug("inside run_compliance_plan(...)")
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.configuration_manager.run_compliance_plan(name=name)
     compliance_instance = models.CompliancePlanInstance(

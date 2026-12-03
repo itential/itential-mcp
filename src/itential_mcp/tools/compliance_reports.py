@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.models import compliance_reports as models
 from itential_mcp.utilities.tool import annotate
 
@@ -44,7 +46,7 @@ async def describe_compliance_report(
     Raises:
         Exception: If there is an error retrieving the compliance report or the report ID is not found
     """
-    await ctx.debug("inside describe_compliance_report(...)")
+    logging.debug("inside describe_compliance_report(...)")
     client = ctx.request_context.lifespan_context.get("client")
     res = await client.configuration_manager.describe_compliance_report(report_id)
     return models.DescribeComplianceReportResponse(result=res)
@@ -90,7 +92,7 @@ async def get_compliance_reports_by_batch(
     Raises:
         Exception: If there is an error retrieving the compliance reports from the platform
     """
-    await ctx.debug("inside get_compliance_reports_by_batch(...)")
+    logging.debug("inside get_compliance_reports_by_batch(...)")
     client = ctx.request_context.lifespan_context.get("client")
     res = await client.configuration_manager.get_compliance_reports_by_batch(batch_id)
     return models.GetComplianceReportsByBatchResponse(reports=res)

@@ -127,7 +127,6 @@ class TestAutomationStudioProjects:
         assert result.root[1].id == "6824fa53eeefcae9174e2140"
 
         mock_client.automation_studio.get_projects.assert_called_once()
-        mock_context.debug.assert_called_once_with("inside get_projects(...)")
 
     @pytest.mark.asyncio
     async def test_get_projects_empty_response(
@@ -168,7 +167,6 @@ class TestAutomationStudioProjects:
         mock_client.automation_studio.describe_project.assert_called_once_with(
             name="Application Infra Provisioning - Python + Infoblox + CMDB"
         )
-        mock_context.debug.assert_called_once_with("inside describe_project(...)")
 
     @pytest.mark.asyncio
     async def test_describe_project_filters_data_correctly(

@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.models import devices as models
 from itential_mcp.utilities.tool import annotate
 
@@ -35,7 +37,7 @@ async def get_devices(
     Raises:
         Exception: If there is an error retrieving devices from the platform
     """
-    await ctx.debug("inside get_devices(...)")
+    logging.debug("inside get_devices(...)")
     client = ctx.request_context.lifespan_context.get("client")
     results = await client.configuration_manager.get_devices()
     return models.GetDevicesResponse(results)
@@ -67,7 +69,7 @@ async def get_device_configuration(
     Raises:
         ValueError: If there is an error retrieving the configuration or device is not found
     """
-    await ctx.debug("inside get_device_configuration(...)")
+    logging.debug("inside get_device_configuration(...)")
     client = ctx.request_context.lifespan_context.get("client")
     result = await client.configuration_manager.get_device_configuration(name)
     return models.GetDeviceConfigurationResponse(result)
@@ -111,7 +113,7 @@ async def backup_device_configuration(
     Raises:
         Exception: If there is an error creating the device configuration backup
     """
-    await ctx.debug("inside backup_device_configuration(...)")
+    logging.debug("inside backup_device_configuration(...)")
     client = ctx.request_context.lifespan_context.get("client")
     res = await client.configuration_manager.backup_device_configuration(
         name=name, description=description, notes=notes
@@ -151,7 +153,7 @@ async def apply_device_configuration(
     Raises:
         Exception: If there is an error applying the configuration to the device
     """
-    await ctx.debug("inside apply_device_configuration(...)")
+    logging.debug("inside apply_device_configuration(...)")
     client = ctx.request_context.lifespan_context.get("client")
     res = await client.configuration_manager.apply_device_configuration(
         device=device, config=config

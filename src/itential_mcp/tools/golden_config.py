@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
 
@@ -46,7 +48,7 @@ async def get_golden_config_trees(
     Raises:
         None: This function does not raise any exceptions
     """
-    await ctx.debug("inside get_golden_config_trees(...)")
+    logging.debug("inside get_golden_config_trees(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -116,7 +118,7 @@ async def create_golden_config_tree(
     Raises:
         ServerException: If there is an error creating the Golden Configuration tree
     """
-    await ctx.debug("inside create_golden_config_tree(...)")
+    logging.debug("inside create_golden_config_tree(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -183,7 +185,7 @@ async def add_golden_config_node(
     Raises:
         ServerException: If there is an error adding the node to the Golden Configuration tree
     """
-    await ctx.debug("inside add_golden_config_node(...)")
+    logging.debug("inside add_golden_config_node(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 

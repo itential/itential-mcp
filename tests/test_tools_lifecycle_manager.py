@@ -106,7 +106,6 @@ class TestGetResources:
         assert result.root[1].description == "Second resource"
 
         # Verify service calls
-        mock_context.debug.assert_called_once_with("inside get_resources(...)")
         mock_client.lifecycle_manager.get_resources.assert_called_once()
 
     @pytest.mark.asyncio
@@ -186,7 +185,6 @@ class TestCreateResource:
         )
 
         assert isinstance(result, CreateResourceResponse)
-        mock_context.debug.assert_called_once_with("inside create_resource(...)")
         mock_client.lifecycle_manager.describe_resource.assert_called_once_with(
             "test-resource"
         )
@@ -832,7 +830,6 @@ class TestGetActionExecutions:
         assert result.root[1].status == "running"
 
         # Verify service calls
-        mock_context.debug.assert_called_once_with("inside get_action_executions(...)")
         mock_client.lifecycle_manager.get_action_executions.assert_called_once_with(
             resource_name="test-resource", instance_name="test-instance"
         )
@@ -1276,7 +1273,6 @@ class TestIntegration:
         await lifecycle_manager.get_resources(mock_context)
 
         # Verify context methods were called
-        mock_context.debug.assert_called_with("inside get_resources(...)")
         mock_context.request_context.lifespan_context.get.assert_called_with("client")
 
     def test_model_imports(self):

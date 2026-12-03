@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from mcp.types import InputRequiredResult
 
 from itential_mcp.models import adapters as models
@@ -32,7 +34,7 @@ async def get_adapters(
         GetAdaptersResponse: Response object that provides the list of
             configured adapters from the server
     """
-    await ctx.debug("inside get_adapters(...)")
+    logging.debug("inside get_adapters(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -92,7 +94,7 @@ async def start_adapter(
         - Adapter name is case-sensitive
         - Function polls adapter state every second until timeout
     """
-    await ctx.debug("inside start_adapter(...)")
+    logging.debug("inside start_adapter(...)")
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.adapters.start_adapter(name=name, timeout=timeout)
     return models.StartAdapterResponse(name=data["id"], state=data["state"])
@@ -142,7 +144,7 @@ async def stop_adapter(
         - Adapter name is case-sensitive
         - Function polls adapter state every second until timeout
     """
-    await ctx.debug("inside stop_adapter(...)")
+    logging.debug("inside stop_adapter(...)")
 
     outcome = await require_confirmation(
         ctx,
@@ -203,7 +205,7 @@ async def restart_adapter(
         - For STOPPED adapters, use `start_adapter` instead
         - Function polls adapter state every second until timeout
     """
-    await ctx.debug("inside restart_adapter(...)")
+    logging.debug("inside restart_adapter(...)")
 
     outcome = await require_confirmation(
         ctx,

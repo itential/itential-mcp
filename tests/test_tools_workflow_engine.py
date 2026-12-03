@@ -403,37 +403,9 @@ class TestWorkflowEngineTools:
             params=None, limit=200, skip=0
         )
 
-    @pytest.mark.asyncio
-    async def test_context_debug_called(self):
-        """Test that context.debug is called."""
-        # Arrange
-        mock_data = []
-        self.mock_client.workflow_engine.get_job_metrics.return_value = (
-            mock_data,
-            len(mock_data),
-        )
-
-        # Act
-        await get_job_metrics(self.mock_context)
+        # Assert
 
         # Assert
-        self.mock_context.debug.assert_called_once_with("inside _get_job_metrics(...)")
-
-    @pytest.mark.asyncio
-    async def test_context_info_called_for_tasks(self):
-        """Test that context.debug is called for task metrics."""
-        # Arrange
-        mock_data = []
-        self.mock_client.workflow_engine.get_task_metrics.return_value = (
-            mock_data,
-            len(mock_data),
-        )
-
-        # Act
-        await get_task_metrics(self.mock_context)
-
-        # Assert
-        self.mock_context.debug.assert_called_once_with("inside get_task_metrics(...)")
 
     @pytest.mark.asyncio
     async def test_pagination_metadata_and_has_more(self):

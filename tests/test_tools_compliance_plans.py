@@ -80,17 +80,6 @@ class TestGetCompliancePlansTool:
         assert isinstance(result, GetCompliancePlansResponse)
         assert result.plans == []
 
-    @pytest.mark.asyncio
-    async def test_get_compliance_plans_logs_entry(self):
-        """get_compliance_plans must log entry via ctx.debug."""
-        self.mock_cm_service.get_compliance_plans.return_value = []
-
-        await get_compliance_plans(self.mock_context)
-
-        self.mock_context.debug.assert_called_once_with(
-            "inside get_compliance_plans(...)"
-        )
-
 
 class TestRunCompliancePlanTool:
     """Regression tests for Bug 4b — run_compliance_plan must also await its service call.

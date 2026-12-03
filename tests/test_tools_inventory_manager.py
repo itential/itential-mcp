@@ -145,8 +145,6 @@ class TestGetInventories:
 
         await inventory_manager.get_inventories(mock_context)
 
-        mock_context.debug.assert_called_once_with("inside get_inventories(...)")
-
     @pytest.mark.asyncio
     async def test_get_inventories_handles_missing_fields(self, mock_context):
         """Test get_inventories handles missing optional fields gracefully"""
@@ -267,8 +265,6 @@ class TestDescribeInventory:
         )
 
         await inventory_manager.describe_inventory(mock_context, name="test")
-
-        mock_context.debug.assert_called_once_with("inside describe_inventory(...)")
 
 
 class TestCreateInventory:
@@ -400,8 +396,6 @@ class TestCreateInventory:
             description=None,
             devices=None,
         )
-
-        mock_context.debug.assert_called_once_with("inside create_inventory(...)")
 
 
 class TestAddNodesToInventory:
@@ -569,8 +563,6 @@ class TestAddNodesToInventory:
             nodes=[{"name": "node1", "attributes": {"itential_host": "1.1.1.1"}}],
         )
 
-        mock_context.debug.assert_called_once_with("inside add_nodes_to_inventory(...)")
-
 
 class TestDeleteInventory:
     """Test the delete_inventory tool function"""
@@ -646,8 +638,6 @@ class TestDeleteInventory:
         )
 
         await inventory_manager.delete_inventory(mock_context, name="test")
-
-        mock_context.debug.assert_called_once_with("inside delete_inventory(...)")
 
 
 class TestToolsIntegration:

@@ -101,18 +101,6 @@ class TestStartApplicationTool:
 
         assert result.name == "Search"
 
-    @pytest.mark.asyncio
-    async def test_start_application_logs_entry(self):
-        """start_application must log entry via ctx.debug."""
-        self.mock_app_service.start_application.return_value = {
-            "id": "Tags",
-            "state": "RUNNING",
-        }
-
-        await start_application(self.mock_context, name="Tags", timeout=10)
-
-        self.mock_context.debug.assert_called_once_with("inside start_application(...)")
-
 
 class TestGetApplicationsTool:
     """Regression tests for get_applications with null/missing fields.
@@ -270,14 +258,3 @@ class TestGetApplicationsTool:
         assert element.version == "5.2.1"
         assert element.description == "Design and manage automations"
         assert element.state == "RUNNING"
-
-    @pytest.mark.asyncio
-    async def test_get_applications_logs_entry(self):
-        """get_applications must log entry via ctx.debug."""
-        res = MagicMock()
-        res.json = MagicMock(return_value={"results": []})
-        self.mock_client.get = AsyncMock(return_value=res)
-
-        await get_applications(self.mock_context)
-
-        self.mock_context.debug.assert_called_once_with("inside get_applications(...)")

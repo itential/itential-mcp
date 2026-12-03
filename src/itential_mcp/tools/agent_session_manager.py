@@ -13,6 +13,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.core.exceptions import ValidationException
 from itential_mcp.utilities import manual_tasks
 from itential_mcp.utilities import time as timeutils
@@ -421,7 +423,7 @@ async def get_sessions(
         - Use describe_session with a session_id to get the full event log and output
         - Timestamps are converted from epoch milliseconds to ISO 8601 format
     """
-    await ctx.debug("inside get_sessions(...)")
+    logging.debug("inside get_sessions(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -439,7 +441,7 @@ async def get_sessions(
                 # Sessions that failed before the execution engine assigned an
                 # ID carry no sessionId and cannot be inspected, so they are
                 # not listed.
-                await ctx.debug(
+                logging.debug(
                     f"Skipping agent session without a sessionId (status={item.get('status')})"
                 )
                 continue
@@ -587,7 +589,7 @@ async def describe_session(
         - Reasoning event timestamps are converted from epoch milliseconds to
           ISO 8601 format
     """
-    await ctx.debug("inside describe_session(...)")
+    logging.debug("inside describe_session(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -686,7 +688,7 @@ async def describe_session(
         if reasoning_events:
             reasoning_events[0].tool_calls[:0] = orphan_tool_calls
         else:
-            await ctx.debug(
+            logging.debug(
                 f"dropping {len(orphan_tool_calls)} tool call(s) with no "
                 "reasoning turn to attach to"
             )
@@ -806,7 +808,7 @@ async def get_agent_token_usage(
           service call is made without a filter so that all sessions are
           fetched first.
     """
-    await ctx.debug("inside get_agent_token_usage(...)")
+    logging.debug("inside get_agent_token_usage(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -961,7 +963,7 @@ async def get_agent_session_token_usage(
           session-to-session comparison and describe_session_token_usage for
           turn-level detail within one session.
     """
-    await ctx.debug("inside get_agent_session_token_usage(...)")
+    logging.debug("inside get_agent_session_token_usage(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -1051,7 +1053,7 @@ async def describe_session_token_usage(
           up to ~12x on multi-turn sessions) — the two are not expected to
           reconcile. Use this tool for turn-level detail within one session.
     """
-    await ctx.debug("inside describe_session_token_usage(...)")
+    logging.debug("inside describe_session_token_usage(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
