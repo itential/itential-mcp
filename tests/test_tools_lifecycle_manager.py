@@ -4,12 +4,11 @@
 
 import pytest
 import json
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 from fastmcp import Context
 
 from itential_mcp.core import exceptions
-from itential_mcp.core import errors
 from itential_mcp.tools import lifecycle_manager
 from itential_mcp.models.lifecycle_manager import (
     GetResourcesResponse,
@@ -204,19 +203,18 @@ class TestCreateResource:
         mock_client = mock_context.request_context.lifespan_context.get.return_value
         mock_client.lifecycle_manager.describe_resource.return_value = existing_resource
 
-        with patch.object(errors, "resource_already_exists") as mock_error:
-            mock_error.return_value = {"error": "Already exists"}
-
-            result = await lifecycle_manager.create_resource(
+        with pytest.raises(
+            exceptions.AlreadyExistsError,
+            match="resource test-resource already exists",
+        ):
+            await lifecycle_manager.create_resource(
                 mock_context,
                 "test-resource",
                 test_schema,
                 None,  # description
             )
 
-            assert result == {"error": "Already exists"}
-            mock_error.assert_called_once_with("resource test-resource already exists")
-            mock_client.lifecycle_manager.create_resource.assert_not_called()
+        mock_client.lifecycle_manager.create_resource.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_create_resource_no_description(self, mock_context):
@@ -308,17 +306,11 @@ class TestDescribeResource:
             exceptions.NotFoundError("Not found")
         )
 
-        with patch.object(errors, "resource_not_found") as mock_error:
-            mock_error.return_value = {"error": "Resource not found"}
-
-            result = await lifecycle_manager.describe_resource(
-                mock_context, "nonexistent"
-            )
-
-            assert result == {"error": "Resource not found"}
-            mock_error.assert_called_once_with(
-                "resource nonexistent not found on the server"
-            )
+        with pytest.raises(
+            exceptions.NotFoundError,
+            match="resource nonexistent not found on the server",
+        ):
+            await lifecycle_manager.describe_resource(mock_context, "nonexistent")
 
     @pytest.mark.asyncio
     async def test_describe_resource_with_transformation(self, mock_context):
@@ -432,14 +424,10 @@ class TestDescribeResource:
             exceptions.NotFoundError("Transformation not found")
         )
 
-        with patch.object(errors, "resource_not_found") as mock_error:
-            mock_error.return_value = {"error": "Transformation not found"}
-
-            result = await lifecycle_manager.describe_resource(
-                mock_context, "test-resource"
-            )
-
-            assert result == {"error": "Transformation not found"}
+        with pytest.raises(
+            exceptions.NotFoundError, match="The transformation for the"
+        ):
+            await lifecycle_manager.describe_resource(mock_context, "test-resource")
 
 
 class TestGetInstances:
@@ -676,21 +664,17 @@ class TestRunAction:
             "Resource not found"
         )
 
-        with patch.object(errors, "resource_not_found") as mock_error:
-            mock_error.return_value = {"error": "Resource not found"}
-
-            result = await lifecycle_manager.run_action(
+        with pytest.raises(
+            exceptions.NotFoundError,
+            match="Could not find a resource named nonexistent-resource",
+        ):
+            await lifecycle_manager.run_action(
                 mock_context,
                 "nonexistent-resource",
                 "create",
                 None,  # instance_name
                 None,  # instance_description
                 None,  # input_params
-            )
-
-            assert result == {"error": "Resource not found"}
-            mock_error.assert_called_once_with(
-                "Could not find a resource named nonexistent-resource"
             )
 
     @pytest.mark.asyncio
@@ -702,10 +686,8 @@ class TestRunAction:
         mock_client = mock_context.request_context.lifespan_context.get.return_value
         mock_client.lifecycle_manager.run_action.side_effect = client_error
 
-        with patch.object(errors, "bad_request") as mock_error:
-            mock_error.return_value = {"error": "Bad request"}
-
-            result = await lifecycle_manager.run_action(
+        with pytest.raises(exceptions.ClientException, match="Invalid request"):
+            await lifecycle_manager.run_action(
                 mock_context,
                 "test-resource",
                 "create",
@@ -713,9 +695,6 @@ class TestRunAction:
                 None,  # instance_description
                 None,  # input_params
             )
-
-            assert result == {"error": "Bad request"}
-            mock_error.assert_called_once_with("Invalid request")
 
     @pytest.mark.asyncio
     async def test_run_action_itential_mcp_exception(self, mock_context):
@@ -727,10 +706,8 @@ class TestRunAction:
         mock_client = mock_context.request_context.lifespan_context.get.return_value
         mock_client.lifecycle_manager.run_action.side_effect = itential_error
 
-        with patch.object(errors, "bad_request") as mock_error:
-            mock_error.return_value = {"error": "Custom error"}
-
-            result = await lifecycle_manager.run_action(
+        with pytest.raises(exceptions.ClientException, match="Custom error message"):
+            await lifecycle_manager.run_action(
                 mock_context,
                 "test-resource",
                 "create",
@@ -738,9 +715,6 @@ class TestRunAction:
                 None,  # instance_description
                 None,  # input_params
             )
-
-            assert result == {"error": "Custom error"}
-            mock_error.assert_called_once_with("Custom error message")
 
     @pytest.mark.asyncio
     async def test_run_action_minimal_parameters(self, mock_context):
@@ -1280,13 +1254,8 @@ class TestIntegration:
             exceptions.NotFoundError("Not found")
         )
 
-        with patch.object(
-            errors, "resource_not_found", return_value={"error": "Not found"}
-        ):
-            result = await lifecycle_manager.describe_resource(
-                mock_context, "nonexistent"
-            )
-            assert "error" in result
+        with pytest.raises(exceptions.NotFoundError):
+            await lifecycle_manager.describe_resource(mock_context, "nonexistent")
 
         # Test exception propagation in get_resources
         mock_client.lifecycle_manager.get_resources.side_effect = Exception(

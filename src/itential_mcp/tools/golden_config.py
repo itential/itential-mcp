@@ -8,8 +8,6 @@ from pydantic import Field
 
 from fastmcp import Context
 
-from itential_mcp.core import exceptions
-from itential_mcp.core import errors
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
 
@@ -126,12 +124,9 @@ async def create_golden_config_tree(
     if isinstance(variables, str):
         variables = jsonutils.loads(variables)
 
-    try:
-        res = await client.configuration_manager.create_golden_config_tree(
-            name=name, device_type=device_type, template=template, variables=variables
-        )
-    except exceptions.ServerException as exc:
-        return errors.internal_server_error(str(exc))
+    res = await client.configuration_manager.create_golden_config_tree(
+        name=name, device_type=device_type, template=template, variables=variables
+    )
 
     return models.CreateGoldenConfigTreeResponse(
         name=res["name"], device_type=res["deviceType"]
@@ -200,15 +195,12 @@ async def add_golden_config_node(
     if template:
         kwargs["template"] = template
 
-    try:
-        await client.configuration_manager.add_golden_config_node(
-            name=name,
-            tree_name=tree_name,
-            version=version,
-            path=path,
-            template=template,
-        )
-    except exceptions.ServerException as exc:
-        return errors.internal_server_error(str(exc))
+    await client.configuration_manager.add_golden_config_node(
+        name=name,
+        tree_name=tree_name,
+        version=version,
+        path=path,
+        template=template,
+    )
 
     return models.AddGoldenConfigNodeResponse(message=f"Successfully added node {name}")

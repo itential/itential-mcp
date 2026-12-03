@@ -3,12 +3,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import pytest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 
 from fastmcp import Context
 
 from itential_mcp.core import exceptions
-from itential_mcp.core import errors
 from itential_mcp.tools.golden_config import (
     get_golden_config_trees,
     create_golden_config_tree,
@@ -270,20 +269,16 @@ class TestGoldenConfigTools:
             server_exception
         )
 
-        # Mock the errors.internal_server_error function
-        expected_error = {"error": "Internal Server Error"}
-        errors.internal_server_error = Mock(return_value=expected_error)
-
-        result = await create_golden_config_tree(
-            ctx=mock_context,
-            name="existing-tree",
-            device_type="cisco_ios",
-            template=None,
-            variables=None,
-        )
-
-        errors.internal_server_error.assert_called_once_with("Tree name already exists")
-        assert result == expected_error
+        with pytest.raises(
+            exceptions.ServerException, match="Tree name already exists"
+        ):
+            await create_golden_config_tree(
+                ctx=mock_context,
+                name="existing-tree",
+                device_type="cisco_ios",
+                template=None,
+                variables=None,
+            )
 
     @pytest.mark.asyncio
     async def test_add_golden_config_node_minimal(
@@ -404,20 +399,15 @@ class TestGoldenConfigTools:
         server_exception = exceptions.ServerException("Node creation failed")
         mock_configuration_manager.add_golden_config_node.side_effect = server_exception
 
-        expected_error = {"error": "Internal Server Error"}
-        errors.internal_server_error = Mock(return_value=expected_error)
-
-        result = await add_golden_config_node(
-            ctx=mock_context,
-            tree_name="test-tree",
-            name="failing-node",
-            version="initial",
-            path="base",
-            template=None,
-        )
-
-        errors.internal_server_error.assert_called_once_with("Node creation failed")
-        assert result == expected_error
+        with pytest.raises(exceptions.ServerException, match="Node creation failed"):
+            await add_golden_config_node(
+                ctx=mock_context,
+                tree_name="test-tree",
+                name="failing-node",
+                version="initial",
+                path="base",
+                template=None,
+            )
 
     @pytest.mark.asyncio
     async def test_add_golden_config_node_empty_path_handling(
