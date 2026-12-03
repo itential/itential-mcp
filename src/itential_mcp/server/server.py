@@ -341,6 +341,9 @@ class Server:
                 ssl_certfile=self.config.server.certificate_file,
                 ssl_keyfile=self.config.server.private_key_file,
                 ws="wsproto",
+                # Open subscriptions/listen streams (and long calls) would
+                # otherwise block shutdown indefinitely; cancel after 5s.
+                timeout_graceful_shutdown=5,
             )
 
             srv = uvicorn.Server(uvicorn_config)

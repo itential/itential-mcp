@@ -73,7 +73,7 @@ itential-mcp run
 
 FastMCP opens one span of kind `SERVER` per inbound MCP request. Observed span names are `initialize` (legacy protocol era only), `tools/list` and `tools/call <tool>`. Trace context in a request's `_meta` is honored, so a client's trace continues through the server.
 
-Span attributes observed against a live server:
+Span attributes observed on FastMCP 4.2.6 against a live server (14 over stdio, 16 over HTTP):
 
 | Attribute | When |
 |---|---|
@@ -82,15 +82,19 @@ Span attributes observed against a live server:
 | `fastmcp.span.seam` | always (marker) |
 | `mcp.protocol.version` | always |
 | `mcp.session.id` | requests with a session |
+| `jsonrpc.request.id` | requests with an id |
+| `network.transport` | always (`tcp`) |
+| `network.protocol.name`, `network.protocol.version` | HTTP only |
 | `gen_ai.tool.name` | `tools/call` |
+| `gen_ai.operation.name` | `tools/call` (`execute_tool`) |
 | `fastmcp.component.type`, `fastmcp.component.key`, `fastmcp.provider.type` | `tools/call` |
-| `error.type` | failed calls only |
+| `error.type`, `rpc.response.status_code` | failed calls only; both are the JSON-RPC code, for example `-32603` |
 
 Resource attributes on every span: `service.name`, `service.instance.id` and `telemetry.sdk.*`, plus anything set through `service_name` or `resource_attributes`.
 
 FastMCP also defines `enduser.id` and `enduser.scope` (set only for OAuth-authenticated requests), `gen_ai.prompt.name` and `mcp.resource.uri`. These were not observed in the live test, which ran without authentication and without prompts or resources. The attribute set reflects the installed FastMCP version and may change when FastMCP is upgraded.
 
-A failed call also records an `exception` event and sets the span status to error; see Privacy for what those contain.
+A failed call also records an `exception` event and sets the span status to error; see Privacy for what those contain. On FastMCP 4.2.6 the exception type is `MCPError` and the status message begins `Internal error:` (earlier versions showed `ToolError` and `MCPError: ...`).
 
 ## Privacy
 
@@ -100,7 +104,7 @@ Tool arguments and results of **successful** calls are never exported: a test in
 
 - the full Platform URL that was called (hostname and path);
 - the Platform's response body text;
-- caller-supplied identifiers, such as a job id;
+- caller-supplied identifiers, such as a job id. Tool argument values (ids, names) can appear in the exception text and the span status message when a call fails, even though arguments of successful calls are never exported;
 - `exception.stacktrace`, which includes the server's local filesystem paths.
 
 Other attributes that identify callers:

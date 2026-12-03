@@ -642,6 +642,7 @@ class TestServerClass:
                 ssl_certfile=None,
                 ssl_keyfile=None,
                 ws="wsproto",
+                timeout_graceful_shutdown=5,
             )
 
             # Verify uvicorn Server was created and serve was called
@@ -770,6 +771,7 @@ class TestServerClass:
                 ssl_certfile="/path/to/cert.pem",
                 ssl_keyfile="/path/to/key.pem",
                 ws="wsproto",
+                timeout_graceful_shutdown=5,
             )
 
             # Verify uvicorn Server was created and serve was called
@@ -884,6 +886,7 @@ class TestServerClass:
                     ssl_certfile=case["expected_cert"],
                     ssl_keyfile=case["expected_key"],
                     ws="wsproto",
+                    timeout_graceful_shutdown=5,
                 )
 
             # Reset mocks for next iteration

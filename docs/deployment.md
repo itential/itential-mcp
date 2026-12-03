@@ -98,6 +98,14 @@ Two things are worth planning around when doing this:
   in front of multiple itential-mcp instances needs to account for beyond
   normal connection routing.
 
+## Shutdown behavior
+
+On SIGINT or SIGTERM the HTTP and SSE transports stop accepting connections
+and wait up to 5 seconds for open streams (including `subscriptions/listen`
+streams) and in-flight calls, then cancel whatever remains and exit. When a
+stream is cancelled this way the log can show an "Exception in ASGI
+application" traceback; it is expected and harmless.
+
 ## What this guidance does not cover
 
 Running one itential-mcp instance per *distinct* Itential Platform
