@@ -1710,3 +1710,5 @@ async def test_export_tool_description_omits_operator_flag():
     assert desc
     assert "DISABLE_ELICITATION" not in desc
     assert "disable_elicitation" not in desc
+    assert "request_state" not in desc
+    assert "replica" not in desc.lower()

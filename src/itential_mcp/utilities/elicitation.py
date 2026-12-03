@@ -46,9 +46,11 @@ What protects the modern retry, and what does not:
 - The unforgeability of the retry and its binding to the original request
   come from FastMCP's sealed request-state boundary, not from this module.
   The boundary encrypts ``request_state`` (AES-256-GCM) and binds it to the
-  method, the tool name, a digest of the full call arguments, the
-  authenticated principal and the server audience, with a short lifetime
-  (600 seconds by default); a forged, altered, replayed-on-other-arguments or
+  method, the tool name, a digest of the full call arguments, the server
+  audience and, when the transport is authenticated, the authenticated
+  principal (FastMCP's ``authenticated_principal`` is None on stdio and
+  unauthenticated HTTP, so there the state is bound to the tool, arguments
+  and audience only), with a short lifetime (600 seconds by default); a forged, altered, replayed-on-other-arguments or
   expired state is rejected before the tool body runs. By default the key is
   generated per process, so this holds for single-process deployments;
   multi-replica deployments need a shared request-state key, which is not yet
@@ -79,7 +81,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, TypeVar
-from urllib.parse import urlsplit
 
 from fastmcp import Context
 from fastmcp.server.elicitation import (
@@ -118,20 +119,13 @@ Elicitable = T | InputRequiredResult
 _STATE_PREFIX = "itential-mcp:elicitation:v1"
 
 _COMMON_KEYS = frozenset({"type", "title", "description", "default"})
-_STRING_FORMATS = frozenset({"date", "date-time", "email", "uri"})
+_STRING_FORMATS = frozenset({"date", "date-time"})
 
 _DATETIME_RE = re.compile(
     r"([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})"
     r"(?:\.[0-9]+)?(?:[Zz]|[+-]([0-9]{2}):([0-9]{2}))"
 )
 _DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_EMAIL_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-_EMAIL_RE = re.compile(
-    r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
-    rf"@{_EMAIL_LABEL}(?:\.{_EMAIL_LABEL})+"
-)
-_SCHEME_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
-_URI_FORBIDDEN = frozenset('<>"\\^`{|}')
 
 
 @dataclass(frozen=True)
@@ -214,11 +208,15 @@ def _client_declares_form_elicitation(ctx: Context) -> bool:
     On 2026-07-28 clients declare capabilities in every request's
     ``_meta["io.modelcontextprotocol/clientCapabilities"]``. The MCP SDK
     parses that envelope into the public ``ServerSession.client_capabilities``
-    property for the request (a malformed block degrades to ``None``), so this
-    reads the property rather than the raw metadata. An empty ``elicitation``
-    object means form mode only; a URL-only declaration does not support the
-    form requests this module emits. Anything absent or unreadable counts as
-    not declared (fail closed).
+    property for the request, so this reads the property rather than the raw
+    metadata. A missing or null ``elicitation`` key yields ``None`` there. A
+    structurally malformed ``clientCapabilities`` block is not handled here:
+    over the streamable-HTTP transport the SDK rejects the whole request with
+    a validation error before the tool (and this guard) runs, which also
+    fails closed with no document released. An empty ``elicitation`` object
+    means form mode only. This guard refuses when the capability is absent,
+    null, URL-only (which does not support the form requests this module
+    emits) or unreadable.
 
     Args:
         ctx (Context): The FastMCP Context object
@@ -285,7 +283,11 @@ def _is_finite_number(value: Any) -> bool:
     """Return True for a finite int or float (bool is not a number here)."""
     if isinstance(value, bool) or not isinstance(value, int | float):
         return False
-    return math.isfinite(value)
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        # An int too large to convert to a float is not a usable number here.
+        return False
 
 
 def _valid_date(value: str) -> bool:
@@ -315,35 +317,9 @@ def _valid_datetime(value: str) -> bool:
     return True
 
 
-def _valid_email(value: str) -> bool:
-    """Pragmatic ASCII addr-spec check (no display names or comments)."""
-    local, _, _domain = value.partition("@")
-    if len(value) > 254 or len(local) > 64:
-        return False
-    return _EMAIL_RE.fullmatch(value) is not None
-
-
-def _valid_uri(value: str) -> bool:
-    """RFC 3986 URI with a scheme (ASCII, no whitespace or unsafe characters)."""
-    if not value or any(
-        ord(char) <= 0x20 or ord(char) >= 0x7F or char in _URI_FORBIDDEN
-        for char in value
-    ):
-        return False
-    try:
-        parts = urlsplit(value)
-    except ValueError:
-        return False
-    return _SCHEME_RE.fullmatch(parts.scheme) is not None and bool(
-        parts.netloc or parts.path
-    )
-
-
 _FORMAT_CHECKS = {
     "date": _valid_date,
     "date-time": _valid_datetime,
-    "email": _valid_email,
-    "uri": _valid_uri,
 }
 
 
@@ -436,8 +412,8 @@ def _check_property(prop: Any) -> None:
     """Refuse a property outside the supported form-elicitation subset.
 
     Supported, mirroring the 2026-07-28 primitive schema definitions:
-    string (``minLength``, ``maxLength``, ``format`` of date, date-time,
-    email or uri), integer and number (``minimum``, ``maximum``), boolean,
+    string (``minLength``, ``maxLength``, ``format`` of date or date-time),
+    integer and number (``minimum``, ``maximum``), boolean,
     single-select string (``enum``, optionally ``enumNames``, or ``oneOf``
     of ``const``/``title``) and multi-select array (``items`` with string
     ``enum`` or ``anyOf`` of ``const``/``title``, plus ``minItems`` and
@@ -881,8 +857,9 @@ async def require_confirmation(
     declare elicitation is not refused either.
 
     On 2026-07-28 clients the retry's unforgeability and its binding to the
-    original tool call (tool name, full arguments, principal, short lifetime)
-    are provided by FastMCP's sealed request-state boundary, which uses a
+    original tool call (tool name, full arguments, short lifetime and, when
+    the transport is authenticated, the principal) are provided by FastMCP's
+    sealed request-state boundary, which uses a
     per-process key by default; multi-replica deployments need a shared
     request-state key that is not yet configurable here. The marker this
     function stores in ``request_state`` only distinguishes a confirmation
@@ -956,9 +933,11 @@ async def collect_input(
     are never substituted for a missing answer). Supported properties:
 
     - ``{"type": "string"}`` with optional ``minLength``/``maxLength``
-      (non-negative integers) and ``format`` of ``date``, ``date-time``,
-      ``email`` or ``uri``, each parsed strictly. ``pattern`` is not part of
-      the spec subset and is refused.
+      (non-negative integers) and ``format`` of ``date`` (RFC 3339
+      full-date) or ``date-time`` (RFC 3339, offset or Z required), both
+      checked strictly. No other ``format`` is supported: ``email``, ``uri``
+      and the rest are refused when the round is built, as is ``pattern``,
+      which is not part of the spec subset.
     - ``{"type": "integer"}`` / ``{"type": "number"}`` with optional
       ``minimum``/``maximum``. Integers must be ints (3.0 is refused for
       ``integer``); NaN, infinity and booleans are refused.

@@ -38,8 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   published output schema is unchanged. On the modern flow the retry's
   unforgeability and its binding to the original call come from FastMCP's
   sealed request-state boundary (encrypted, bound to the tool, the full call
-  arguments and the authenticated principal, 600 second lifetime, per-process
-  key by default), so an up-front forged accept or a state issued for another
+  arguments and, when the transport is authenticated, the principal; 600
+  second lifetime, per-process key by default; on stdio and unauthenticated
+  HTTP there is no principal, so the state is bound to the tool, arguments and
+  audience only), so an up-front forged accept or a state issued for another
   cluster is rejected before the tool runs; multi-replica deployments need a
   shared request-state key, which is not yet configurable. The server also
   refuses to emit a confirmation request to a client that did not declare the

@@ -12,6 +12,13 @@ ctx.elicit raises on the modern era, that a real client populates
 output schema stays ``type: object`` on both eras, or that disable_elicitation
 resolves through real config precedence. Those are covered by in-process
 real-client round trips and integration testing.
+
+The capability tests (``TestCapabilityCheck``) mock ``ctx.session``. The real
+SDK mapping (``Connection.from_envelope`` parsing ``_meta``) is covered only by
+reading its source plus the live integration run. The ``"malformed"`` string
+case is a mock artifact: over the real transport the SDK rejects a malformed
+``clientCapabilities`` block earlier, before the guard runs (still failing
+closed, with no document released).
 """
 
 from __future__ import annotations
@@ -631,10 +638,6 @@ class TestSchemaContractAccept:
             ({"type": "string"}, ""),
             ({"type": "string", "minLength": 2, "maxLength": 3}, "ab"),
             ({"type": "string", "minLength": 2, "maxLength": 3}, "abc"),
-            ({"type": "string", "format": "email"}, "a.b+c@example.co.uk"),
-            ({"type": "string", "format": "uri"}, "https://example.com/p?q=1#f"),
-            ({"type": "string", "format": "uri"}, "urn:isbn:0451450523"),
-            ({"type": "string", "format": "uri"}, "mailto:a@example.com"),
             ({"type": "string", "format": "date"}, "2024-02-29"),
             ({"type": "string", "format": "date-time"}, "2024-02-29T23:59:59Z"),
             ({"type": "string", "format": "date-time"}, "2024-02-29t01:02:03.5+05:30"),
@@ -691,17 +694,6 @@ class TestSchemaContractReject:
         [
             ({"type": "string", "minLength": 2}, "a"),
             ({"type": "string", "maxLength": 2}, "abc"),
-            ({"type": "string", "format": "email"}, "no-at-sign"),
-            ({"type": "string", "format": "email"}, "a@b"),
-            ({"type": "string", "format": "email"}, "a b@example.com"),
-            ({"type": "string", "format": "email"}, "a@example.com\n"),
-            ({"type": "string", "format": "email"}, "a..b@example.com"),
-            ({"type": "string", "format": "email"}, "Name <a@example.com>"),
-            ({"type": "string", "format": "uri"}, "not a uri"),
-            ({"type": "string", "format": "uri"}, "/relative/path"),
-            ({"type": "string", "format": "uri"}, "http:"),
-            ({"type": "string", "format": "uri"}, "http://exa mple.com"),
-            ({"type": "string", "format": "uri"}, "http://example.com/é"),
             ({"type": "string", "format": "date"}, "2023-02-29"),
             ({"type": "string", "format": "date"}, "20240229"),
             ({"type": "string", "format": "date"}, "2024-W09-4"),
@@ -790,6 +782,13 @@ BUILD_REJECTS = [
     {"type": ["string", "null"]},
     {"type": "string", "pattern": "^a+$"},
     {"type": "string", "format": "uuid"},
+    {"type": "string", "format": "email"},
+    {"type": "string", "format": "uri"},
+    {"type": "integer", "minimum": 10**400},
+    {"type": "number", "maximum": 10**400},
+    {"type": "number", "minimum": -(10**400)},
+    {"type": "number", "minimum": math.nan},
+    {"type": "number", "maximum": -math.inf},
     {"type": "string", "format": "email", "enum": ["a@b.co"]},
     {"type": "string", "minLength": -1},
     {"type": "string", "minLength": True},
@@ -823,6 +822,7 @@ BUILD_REJECTS = [
     {"type": "string", "oneOf": [{"const": 1, "title": "A"}]},
     {"type": "string", "oneOf": [{"const": "a", "title": "A", "x": 1}]},
     {"type": "string", "oneOf": ["a"]},
+    {"type": "string", "oneOf": [{"const": "a", "title": 1}]},
     {"type": "array"},
     {"type": "array", "items": "string"},
     {"type": "array", "items": {"type": "integer"}},
@@ -894,3 +894,60 @@ class TestSchemaBuildTimeRejection:
         out = await collect_input(ctx, message="m", schema={"v": prop})
         sent = out.input_requests["input"].params.requested_schema
         assert sent["properties"]["v"] == prop
+
+
+class TestNumericOverflow:
+    """Huge ints must be refused, never leak an OverflowError."""
+
+    HUGE = 10**400
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["integer", "number"])
+    @pytest.mark.parametrize("sign", [1, -1])
+    async def test_huge_answer_with_bound_refused_generically(self, kind, sign):
+        value = sign * self.HUGE
+        prop = {"type": kind, "minimum": -5, "maximum": 5}
+        with pytest.raises(AuthorizationException) as exc:
+            await _run(prop, value)
+        assert str(value)[:20] not in str(exc.value)
+        expected = "allowed constraints" if kind == "integer" else "wrong type"
+        assert expected in str(exc.value)
+
+    @pytest.mark.asyncio
+    async def test_huge_answer_for_number_is_wrong_type(self):
+        with pytest.raises(AuthorizationException) as exc:
+            await _run({"type": "number"}, self.HUGE)
+        assert "wrong type" in str(exc.value)
+        assert "1000000" not in str(exc.value)
+
+    @pytest.mark.asyncio
+    async def test_huge_answer_for_unbounded_integer_is_a_valid_int(self):
+        assert await _run({"type": "integer"}, self.HUGE) == self.HUGE
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("value", [math.inf, -math.inf, math.nan, True])
+    async def test_non_finite_and_bool_answers_refused(self, value):
+        with pytest.raises(AuthorizationException):
+            await _run({"type": "number"}, value)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("modern", [False, True])
+    @pytest.mark.parametrize("bound", ["minimum", "maximum"])
+    async def test_huge_bound_refused_at_build_time(self, bound, modern):
+        ctx = make_ctx(modern=modern)
+        with pytest.raises(AuthorizationException) as exc:
+            await collect_input(
+                ctx, message="m", schema={"v": {"type": "number", bound: self.HUGE}}
+            )
+        assert "schema is not supported" in str(exc.value)
+        ctx.session.elicit_form.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_huge_default_refused_at_build_time(self):
+        ctx = make_ctx(modern=True)
+        with pytest.raises(AuthorizationException):
+            await collect_input(
+                ctx,
+                message="m",
+                schema={"v": {"type": "number", "default": self.HUGE}},
+            )

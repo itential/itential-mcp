@@ -245,25 +245,12 @@ async def export_gateway_configuration(
 
     The gateway must be connected and active. The returned document can be
     passed unchanged as the content of a future import_gateway_configuration
-    call. If the export contains secrets or user credentials, this prompts
-    for explicit confirmation before returning. On handshake-era clients
-    (MCP 2025-11-25 and earlier) the prompt is a server-initiated MCP
-    elicitation. On 2026-07-28 clients, which have no server-to-client
-    back-channel, the tool instead returns an InputRequiredResult asking the
+    call. Exports that contain secrets or user credentials require explicit
+    operator confirmation. The outcome is either the exported document (no
+    sensitive data, or the operator confirmed) or a refusal (the operator
+    declined, or the client cannot ask for confirmation). On 2026-07-28
+    clients the tool may first return an InputRequiredResult asking the
     client to collect the confirmation and retry the call with the answer.
-
-    On 2026-07-28 clients the retry cannot be forged or reused for another
-    call: FastMCP seals the request state (encrypted, bound to this tool, the
-    full call arguments including cluster_id, and the authenticated principal,
-    with a short lifetime), so an accept supplied up front or a state issued
-    for a different cluster is rejected before this tool runs. By default the
-    sealing key is per process, so multi-replica deployments need a shared
-    request-state key, which is not configurable here yet. The client must
-    also declare elicitation support on the request, otherwise the export is
-    refused rather than prompted. The prompt still depends on the host
-    actually showing it to a human, and a misbehaving handshake-era client
-    can still answer "accept" without one. The guard is not proof that a
-    human approved the export.
 
     Args:
         ctx (Context): The FastMCP Context object
