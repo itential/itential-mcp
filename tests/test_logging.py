@@ -747,8 +747,10 @@ class TestSensitiveDataFiltering:
             assert logged_level == logging.INFO
             assert "[REDACTED_API_KEY]" in logged_message
 
-            # Clean up file handlers to prevent resource warnings
-            itential_logging.remove_file_handlers()
+            # The logger is mocked, so remove_file_handlers() cannot see the
+            # handler; close the one passed to addHandler to release the file.
+            for call in mock_logger.addHandler.call_args_list:
+                call.args[0].close()
 
     def test_invalid_regex_pattern_handling(self):
         """Test handling of invalid regex patterns"""
