@@ -41,3 +41,44 @@ def _isolate_environ():
     finally:
         os.environ.clear()
         os.environ.update(snapshot)
+
+
+@pytest.fixture
+def otel_isolation():
+    """
+    Give a test a clean OpenTelemetry global state and restore it afterwards.
+
+    The OpenTelemetry API only allows the global tracer provider to be set
+    once per process. This fixture clears that guard, the module state kept by
+    itential_mcp.telemetry, and fastmcp.settings.telemetry_mode so tests that
+    call configure_tracing() cannot leak providers into each other.
+
+    Args:
+        None
+
+    Returns:
+        None
+
+    Raises:
+        None
+    """
+    import fastmcp
+    from opentelemetry import trace
+
+    from itential_mcp import telemetry
+
+    def _reset() -> None:
+        # Private OpenTelemetry API internals (verified against
+        # opentelemetry-api 1.45.x); the API offers no public way to reset the
+        # set-once global provider. Revisit if an API upgrade breaks this.
+        trace._TRACER_PROVIDER = None
+        trace._TRACER_PROVIDER_SET_ONCE._done = False
+        telemetry._provider = None
+
+    saved_mode = fastmcp.settings.telemetry_mode
+    _reset()
+    try:
+        yield
+    finally:
+        _reset()
+        fastmcp.settings.telemetry_mode = saved_mode

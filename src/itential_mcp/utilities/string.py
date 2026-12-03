@@ -53,6 +53,26 @@ def toint(value: str | None) -> int:
     return int(value)
 
 
+def tofloat(value: str | float | None) -> float | None:
+    """Convert a string representation of a number to a float.
+
+    Args:
+        value (str | float | None): A string or number to convert.
+
+    Returns:
+        float | None: The float value, or None if value is None or an
+            empty/blank string.
+
+    Raises:
+        ValueError: If the string cannot be converted to a float.
+    """
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    return float(value)
+
+
 def tobool(value: str | None) -> bool:
     """Convert a string representation of a boolean to a bool type.
 

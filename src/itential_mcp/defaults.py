@@ -85,3 +85,18 @@ ITENTIAL_MCP_PLATFORM_CLIENT_ID = None  # OAuth client ID (None = use basic auth
 ITENTIAL_MCP_PLATFORM_CLIENT_SECRET = None  # OAuth client secret
 ITENTIAL_MCP_PLATFORM_TIMEOUT = 30  # Request timeout in seconds
 ITENTIAL_MCP_PLATFORM_TTL = 0  # Authentication TTL in seconds (0 = disabled)
+
+# Telemetry Configuration Defaults (OpenTelemetry tracing, opt-in)
+ITENTIAL_MCP_TELEMETRY_ENABLED = False  # Export FastMCP-native traces (opt-in)
+ITENTIAL_MCP_TELEMETRY_MODE = "native"  # FastMCP telemetry mode when enabled
+ITENTIAL_MCP_TELEMETRY_ENDPOINT = None  # OTLP endpoint (None = standard OTEL_* env)
+ITENTIAL_MCP_TELEMETRY_PROTOCOL = None  # http/protobuf or grpc (None = OTEL_* env)
+ITENTIAL_MCP_TELEMETRY_HEADERS = None  # OTLP headers, comma separated k=v (secret)
+ITENTIAL_MCP_TELEMETRY_SERVICE_NAME = (
+    None  # None = OTEL_SERVICE_NAME, else itential-mcp
+)
+ITENTIAL_MCP_TELEMETRY_SAMPLING_RATIO = None  # None = OTEL_TRACES_SAMPLER_ARG, else 1.0
+ITENTIAL_MCP_TELEMETRY_RESOURCE_ATTRIBUTES = None  # Extra resource attrs, csv k=v
+ITENTIAL_MCP_TELEMETRY_INSECURE = False  # Plaintext gRPC (no TLS) to the collector
+ITENTIAL_MCP_TELEMETRY_CERTIFICATE_FILE = None  # CA bundle to verify the collector
+ITENTIAL_MCP_TELEMETRY_SHUTDOWN_TIMEOUT = 5.0  # Seconds to flush spans at exit

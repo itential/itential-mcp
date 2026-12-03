@@ -24,6 +24,7 @@ from .models import (
     ServerConfig,
     AuthConfig,
     PlatformConfig,
+    TelemetryConfig,
     Tool,
     EndpointTool,
     ServiceTool,
@@ -31,7 +32,7 @@ from .models import (
 
 # Top-level section names recognized in config files, in addition to any
 # section matching the "tool:<name>" pattern.
-_RECOGNIZED_SECTIONS = frozenset({"server", "auth", "platform"})
+_RECOGNIZED_SECTIONS = frozenset({"server", "auth", "platform", "telemetry"})
 
 
 def _parse_tool_env_variables() -> dict[str, dict[str, str]]:
@@ -134,7 +135,7 @@ def _parse_config_file(file_path: Path) -> tuple[dict[str, Any], list[Tool]]:
         FileNotFoundError: If the config file does not exist.
         ConfigurationException: If the config file contains a top-level
             section name that is not recognized (not one of "server",
-            "auth", "platform", or "tool:<name>").
+            "auth", "platform", "telemetry", or "tool:<name>").
     """
     if not file_path.is_file():
         raise FileNotFoundError(f"Config file not found: {file_path}")
@@ -361,6 +362,7 @@ def load_config() -> Config:
     server_data = {}
     auth_data = {}
     platform_data = {}
+    telemetry_data = {}
 
     # Extract server config from file. The auth-prefix checks must run
     # before the broad "server_" check: server_auth_* also starts with
@@ -379,6 +381,8 @@ def load_config() -> Config:
             server_data[key.removeprefix("server_")] = value
         elif key.startswith("platform_"):
             platform_data[key.removeprefix("platform_")] = value
+        elif key.startswith("telemetry_"):
+            telemetry_data[key.removeprefix("telemetry_")] = value
 
     # Create config objects. Env-backed keys are filtered out of the
     # file-derived kwargs so the corresponding default_factory fires and
@@ -386,10 +390,14 @@ def load_config() -> Config:
     server_config = ServerConfig(**_filter_file_data(ServerConfig, server_data))
     auth_config = AuthConfig(**_filter_file_data(AuthConfig, auth_data))
     platform_config = PlatformConfig(**_filter_file_data(PlatformConfig, platform_data))
+    telemetry_config = TelemetryConfig(
+        **_filter_file_data(TelemetryConfig, telemetry_data)
+    )
 
     return Config(
         server=server_config,
         auth=auth_config,
         platform=platform_config,
+        telemetry=telemetry_config,
         tools=tools,
     )

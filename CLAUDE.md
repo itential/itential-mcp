@@ -35,6 +35,7 @@ AI Agent → MCP Transport (stdio|sse|http)
 | `middleware/` | FastMCP middleware stack (response serialization) |
 | `runtime/` | CLI argument parsing, command handlers, tool runner |
 | `utilities/tool.py` | Tool discovery generator, tag system, schema extraction |
+| `telemetry/` | Opt-in OpenTelemetry bootstrap (`configure_tracing`, `shutdown_tracing`): installs an SDK `TracerProvider` + OTLP exporter so FastMCP's native spans are exported; adds no spans of its own |
 | `utilities/elicitation.py` | Era-aware operator confirmation/input helpers for tools (`require_confirmation`, `collect_input`) |
 | `core/exceptions.py` | 19-class exception hierarchy with HTTP status mapping |
 
@@ -62,6 +63,7 @@ AI Agent → MCP Transport (stdio|sse|http)
 | `uvicorn` | ASGI server for SSE and HTTP transports |
 | `python-toon` | Alternative response serialization format (configured via `ITENTIAL_MCP_SERVER_RESPONSE_FORMAT=toon`) |
 | `wsproto` | WebSocket protocol support |
+| `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` (optional `otel` extra; `-grpc` in `otel-grpc`) | Trace export only; also in the dev group for tests |
 
 **Build toolchain:**
 
@@ -306,6 +308,7 @@ Set `ITENTIAL_MCP_TOOL_<NAME>` env var or add `[[tools]]` section to config file
 - `ITENTIAL_MCP_SERVER_*` — server settings (transport, host, port, logging, tags)
 - `ITENTIAL_MCP_PLATFORM_*` — platform connection (host, auth, TLS, timeout)
 - `ITENTIAL_MCP_AUTH_*` — authentication (jwt, oauth, oauth_proxy)
+- `ITENTIAL_MCP_TELEMETRY_*` — opt-in OpenTelemetry tracing (`[telemetry]` section; needs the `itential-mcp[otel]` extra, or `[otel-grpc]` for gRPC; unset options fall back to standard `OTEL_*` variables; see `docs/observability.md`)
 - `ITENTIAL_MCP_TOOL_*` — dynamic tool definitions (JSON blobs)
 
 **Config loading:**
@@ -383,6 +386,7 @@ platform/services/health.py     Simplest service plugin example
 tools/health.py                 Simplest tool implementation example
 config/__init__.py              Config loading API
 config/models.py                All config dataclasses
+telemetry/__init__.py           OpenTelemetry tracing bootstrap (opt-in)
 config/defaults.py              All default values in one place
 core/exceptions.py              Exception hierarchy
 utilities/tool.py               Tool discovery and tag system

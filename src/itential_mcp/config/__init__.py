@@ -14,6 +14,7 @@ Public API:
     ServerConfig: Server configuration section
     AuthConfig: Authentication configuration section
     PlatformConfig: Platform connection configuration section
+    TelemetryConfig: OpenTelemetry tracing configuration section
     Tool, EndpointTool, ServiceTool: Tool configuration models
     get(): Load and return cached configuration instance
     validate_tool_name(): Validate tool naming conventions
@@ -28,6 +29,7 @@ from .models import (
     ServerConfig,
     AuthConfig,
     PlatformConfig,
+    TelemetryConfig,
     Tool,
     EndpointTool,
     ServiceTool,
@@ -45,6 +47,7 @@ __all__ = (
     "ServerConfig",
     "AuthConfig",
     "PlatformConfig",
+    "TelemetryConfig",
     "Tool",
     "EndpointTool",
     "ServiceTool",
@@ -94,6 +97,7 @@ def get() -> Config:
         - config.server.host, config.server.port, etc.
         - config.auth.type, config.auth.issuer, etc.
         - config.platform.host, config.platform.timeout, etc.
+        - config.telemetry.enabled, config.telemetry.endpoint, etc.
 
     Returns:
         Config instance with nested dataclass structure.

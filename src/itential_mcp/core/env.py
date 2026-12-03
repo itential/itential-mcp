@@ -38,3 +38,6 @@ getint.__doc__ = "Get a integer value from the envirnment"
 
 getbool = partial(get, stringutils.tobool)
 getbool.__doc__ = "Get a boolean value from the environment"
+
+getfloat = partial(get, stringutils.tofloat)
+getfloat.__doc__ = "Get a float value from the environment (None if unset or blank)"
