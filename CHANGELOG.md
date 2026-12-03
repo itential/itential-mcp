@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The container and release workflows now only publish the `:latest` image tag
+  and mark the GitHub release as Latest when the pushed tag is the highest
+  stable semver tag, so a patch for an older line (e.g. v0.15.1 after v0.16.0)
+  no longer overwrites them.
+
 ## [0.16.0] - 2026-12-03
 
 ### Added
