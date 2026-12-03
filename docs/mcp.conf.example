@@ -99,6 +99,32 @@
 #
 # exclude_tags = experimental, beta
 
+# Disables the operator confirmation prompt that tools such as
+# export_gateway_configuration require before returning exports that contain
+# secrets or user credentials.  WARNING: this is a deliberate security
+# downgrade.  When true, sensitive exports are returned to the client with no
+# confirmation.  This option is only available through this configuration
+# file or the environment variable; there is no command line option.
+#
+# Note: the server cannot prove a human saw the prompt; it depends on the
+# host showing it.  On 2026-07-28 clients the retry is protected by FastMCP's
+# sealed request-state boundary (encrypted, bound to the tool, its full
+# arguments and, when the transport is authenticated, the principal; short
+# lifetime), which uses a key generated per process.  On stdio and
+# unauthenticated HTTP there is no principal, so the state is bound to the
+# tool, arguments and audience only.  Multi-replica deployments would need a shared
+# request-state key, which is not yet configurable.  Clients that did not
+# declare elicitation support on the request are refused rather than
+# prompted, unless this option is enabled.
+#
+# Note: this setting is scoped to confirmation prompts only and is a
+# security downgrade; it does not skip collecting required input.
+#
+# Default value: false
+# Environment variable: ITENTIAL_MCP_SERVER_DISABLE_ELICITATION
+#
+# disable_elicitation = false
+
 # Configures the path to load additional tools from.  This configuration
 # option allows you to specify a custom directory where additional tool 
 # modules can be loaded from at server startup.  Tools in this directory

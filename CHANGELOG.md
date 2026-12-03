@@ -21,8 +21,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   input and output are intentionally omitted. (#440)
 - Python 3.15 is now a supported and tested runtime (CI matrix, tox,
   classifiers); the supported range is 3.11-3.15.
+- New `disable_elicitation` server option (`[server]` config key or
+  `ITENTIAL_MCP_SERVER_DISABLE_ELICITATION`, default false; no CLI flag). When
+  true, `export_gateway_configuration` returns exports that contain secrets or
+  user credentials without asking for confirmation. This is a deliberate
+  security downgrade for clients that cannot show a confirmation prompt, such
+  as Claude Desktop.
 
 ### Changed
+- `export_gateway_configuration` now confirms exports that contain secrets or
+  user credentials on both protocol eras. Legacy (<=2025-11-25) clients are
+  prompted via elicitation as before. Modern (2026-07-28) clients receive an
+  `InputRequiredResult` and retry with the answer; the document is released
+  only on an explicit accept, and any other answer fails closed. The return
+  type is now `ExportGatewayConfigurationResponse | InputRequiredResult`; the
+  published output schema is unchanged. On the modern flow the retry's
+  unforgeability and its binding to the original call come from FastMCP's
+  sealed request-state boundary (encrypted, bound to the tool, the full call
+  arguments and, when the transport is authenticated, the principal; 600
+  second lifetime, per-process key by default; on stdio and unauthenticated
+  HTTP there is no principal, so the state is bound to the tool, arguments and
+  audience only), so an up-front forged accept or a state issued for another
+  cluster is rejected before the tool runs; multi-replica deployments need a
+  shared request-state key, which is not yet configurable. The server also
+  refuses to emit a confirmation request to a client that did not declare the
+  elicitation capability (with form support) on that request. The marker the
+  helper stores in the state only distinguishes confirmation from collection
+  rounds and is not an integrity control. The prompt still depends on the
+  host showing it. The opt-out flag is documented for operators only and is no
+  longer part of the published tool description.
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
   dependencies resolve to releases with prebuilt 3.15 wheels.

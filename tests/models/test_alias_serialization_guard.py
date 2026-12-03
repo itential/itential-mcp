@@ -45,6 +45,11 @@ def collect_models(annotation: Any) -> set[type[BaseModel]]:
         model = stack.pop()
         if model in seen:
             continue
+        # MCP SDK models (e.g. mcp.types.InputRequiredResult) carry their own
+        # aliases and serialization config; they are not ours to guard, and
+        # we do not recurse into them.
+        if model.__module__.split(".")[0] in ("mcp", "mcp_types", "fastmcp"):
+            continue
         seen.add(model)
         for field in model.model_fields.values():
             stack.extend(_iter_models(field.annotation))
@@ -122,6 +127,18 @@ class TestAliasSerializationGuard:
 
         assert Inner in collect_models(Outer)
         assert alias_violations(collect_models(Outer)) == ["Inner"]
+
+    def test_guard_collects_own_model_embedding_sdk_model(self):
+        from mcp.types import InputRequiredResult
+
+        class Embeds(BaseModel):
+            plain: str
+            pending: InputRequiredResult | None = None
+
+        found = collect_models(Embeds | InputRequiredResult)
+        assert Embeds in found
+        assert InputRequiredResult not in found
+        assert all(m.__module__.split(".")[0] != "mcp" for m in found)
 
 
 @pytest.mark.parametrize(
