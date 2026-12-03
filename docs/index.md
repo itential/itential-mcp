@@ -8,7 +8,7 @@ New to the MCP server? Start here:
 
 1. **[User Guide](user-guide.md)** - Installation, setup, and basic usage
 2. **[Integration Guide](integration.md)** - Connect your AI client (Claude Desktop, Continue.dev, etc.)
-3. **[Tools Reference](tools.md)** - Explore 50+ available automation tools
+3. **[Tools Reference](tools.md)** - Explore 79 available automation tools
 
 ## Documentation Sections
 
@@ -51,17 +51,17 @@ System health, component management, platform operations
 ### 👨‍💻 Network Engineers  
 Device management, configurations, compliance, network automation
 - **Tools:** `configuration_manager`, `automation_studio`
-- **Focus:** [Device tools](tools.md#device-management-tools), [workflows](exposing-workflows.md)
+- **Focus:** [Device tools](tools.md#device--network-management-tools), [workflows](exposing-workflows.md)
 
 ### 🔧 Automation Developers
 Workflow building, performance analysis, platform extension
 - **Tools:** `operations_manager`, `workflow_engine`, `lifecycle_manager`
-- **Focus:** [Custom tools](custom-tools.md), [workflow engine](tools.md#workflow-engine-tools)
+- **Focus:** [Custom tools](custom-tools.md), [workflow engine](tools.md#workflow-engine-metrics-workflow_enginepy)
 
 ### 🎯 Platform Operators
 Daily operations, job monitoring, report generation
 - **Tools:** `operations_manager`, `configuration_manager`
-- **Focus:** [Operations tools](tools.md#operations-management-tools), [basic config](integration.md)
+- **Focus:** [Operations tools](tools.md#operations-manager-operations_managerpy), [basic config](integration.md)
 
 ## By Tool Category
 

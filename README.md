@@ -5,7 +5,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/itential/itential-mcp)
 [![Coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)](https://github.com/itential/itential-mcp)
-[![MCP Protocol](https://img.shields.io/badge/MCP_Protocol-2025--11--25-blue)](https://modelcontextprotocol.io/specification/2025-11-25)
+[![MCP Protocol](https://img.shields.io/badge/MCP_Protocol-2025--11--25_%26_2026--07--28-blue)](https://modelcontextprotocol.io/specification)
 
 </div>
 
@@ -31,6 +31,7 @@ Build automation workflows, integrate with external systems, manage application 
 - **Flexible Authentication**: Supports basic auth, OAuth 2.0, JWT, and role-based access for Itential Platform
 - **Comprehensive Configuration**: CLI parameters, environment variables, or configuration files
 - **Role-Based Access**: Tailored tool configurations for Platform Administrators, Network Engineers, and Developers
+- **Operator Confirmation for Sensitive Exports**: `export_gateway_configuration` asks for operator confirmation (MCP elicitation) before returning exports that contain secrets or user credentials, on both the legacy (2025-11-25) and modern (2026-07-28) protocol eras. Clients that do not advertise elicitation, such as Claude Desktop, are refused the sensitive export. Operators can opt out with `ITENTIAL_MCP_SERVER_DISABLE_ELICITATION`, which is a security downgrade; see [troubleshooting](docs/troubleshooting.md#gateway-export-refused-client-does-not-support-elicitation) and the [configuration reference](docs/mcp.conf.example)
 
 ### **Network Automation & Device Management**
 - **Device Configuration**: Apply configurations, backup device settings, and retrieve current configurations
@@ -279,7 +280,7 @@ The MCP server reads configuration from environment variables, which means it mu
 - Enable TLS and certificate verification in production
 - Use authentication (JWT, OAuth) for HTTP/SSE transports
 
-For production deployments, see our [Security Best Practices](docs/security.md) guide.
+For production deployments, see the [TLS Configuration](docs/tls.md), [JWT Authentication](docs/jwt-authentication.md), [OAuth Authentication](docs/oauth-authentication.md), and [Deployment](docs/deployment.md) guides. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ### Configuration file
 
@@ -454,7 +455,7 @@ Contributions are welcome! Please read our [Code of Conduct](CODE_OF_CONDUCT.md)
 5. Submit a pull request
 
 Before submitting:
-- Run `make premerge` to ensure tests pass and code style is correct
+- Run `make ci` to ensure tests pass and code style is correct
 - Add documentation for new features
 - Add tests for new functionality
 

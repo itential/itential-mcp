@@ -103,7 +103,7 @@ The following tags are available for filtering tools based on their functionalit
 - **get_services** - Get all services from Itential Platform Gateway Manager including metadata and schemas
 - **get_gateways** - Get all gateways from Gateway Manager with connection status and cluster information
 - **run_service** - Execute a service with optional input parameters and get execution results
-- **export_gateway_configuration** - Export a gateway cluster's full DB configuration as a DSL document
+- **export_gateway_configuration** - Export a gateway cluster's full DB configuration as a DSL document. Exports that contain secrets or user credentials require operator confirmation (clients that cannot show a confirmation prompt are refused); see [troubleshooting](troubleshooting.md#gateway-export-refused-client-does-not-support-elicitation)
 - **import_gateway_configuration** - Import a DB configuration into a connected gateway cluster
 
 ## Golden Configuration (`golden_config.py`)
@@ -185,12 +185,12 @@ Manual tasks are discovered through the `pending_manual_tasks` field of `describ
 ## Workflow Engine Metrics (`workflow_engine.py`)
 **Group Tags:** `workflow_engine`
 
-- **get_job_metrics** - Get aggregate job metrics from the Workflow Engine for all workflows
-- **get_job_metrics_for_workflow** - Get job metrics for a specific workflow with completion counts and runtime data
-- **get_task_metrics** - Get all aggregate task metrics from the Workflow Engine across all workflows
-- **get_task_metrics_for_workflow** - Get task metrics for a specific workflow with task performance data
-- **get_task_metrics_for_app** - Get task metrics for a specific application across all workflows
-- **get_task_metrics_for_task** - Get metrics for a specific named task across all workflows
+- **get_job_metrics** - Get aggregate job metrics from the Workflow Engine for all workflows. Returns an object (`results`, `total`, `returned`, `limit`, `skip`, `has_more`) and returns at most 200 items by default; set `limit` (1-1000) and `skip` (default 0) to page, and continue with `skip` until `has_more` is false.
+- **get_job_metrics_for_workflow** - Get job metrics for a specific workflow with completion counts and runtime data. Returns an object (`results`, `total`, `returned`, `limit`, `skip`, `has_more`) and returns at most 200 items by default; set `limit` (1-1000) and `skip` (default 0) to page, and continue with `skip` until `has_more` is false.
+- **get_task_metrics** - Get all aggregate task metrics from the Workflow Engine across all workflows. Returns an object (`results`, `total`, `returned`, `limit`, `skip`, `has_more`) and returns at most 200 items by default; set `limit` (1-1000) and `skip` (default 0) to page, and continue with `skip` until `has_more` is false.
+- **get_task_metrics_for_workflow** - Get task metrics for a specific workflow with task performance data. Returns an object (`results`, `total`, `returned`, `limit`, `skip`, `has_more`) and returns at most 200 items by default; set `limit` (1-1000) and `skip` (default 0) to page, and continue with `skip` until `has_more` is false.
+- **get_task_metrics_for_app** - Get task metrics for a specific application across all workflows. Returns an object (`results`, `total`, `returned`, `limit`, `skip`, `has_more`) and returns at most 200 items by default; set `limit` (1-1000) and `skip` (default 0) to page, and continue with `skip` until `has_more` is false.
+- **get_task_metrics_for_task** - Get metrics for a specific named task across all workflows. Returns an object (`results`, `total`, `returned`, `limit`, `skip`, `has_more`) and returns at most 200 items by default; set `limit` (1-1000) and `skip` (default 0) to page, and continue with `skip` until `has_more` is false.
 
 ## Quick Reference by Category
 

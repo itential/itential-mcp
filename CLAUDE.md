@@ -1,6 +1,6 @@
 # Itential MCP — Codebase Reference
 
-**Version:** 0.15.0 | **Python:** 3.11–3.15 | **Updated:** 2026-10-30
+**Version:** 0.16.0 (unreleased) | **Python:** 3.11–3.15 | **Updated:** 2026-12-03
 
 ---
 
@@ -12,7 +12,7 @@ Itential MCP is a production-grade Model Context Protocol (MCP) server that brid
 
 ```
 AI Agent → MCP Transport (stdio|sse|http)
-  → Middleware Stack (error → timing → logging → bindings → serialization)
+  → Middleware Stack (error → timing → logging → serialization)
     → FastMCP tool dispatch
       → Tool function (tools/*.py)
         → PlatformClient (platform/client.py)
@@ -32,9 +32,10 @@ AI Agent → MCP Transport (stdio|sse|http)
 | `tools/` | MCP tool implementations, auto-discovered at startup |
 | `models/` | Pydantic return types for all tools |
 | `bindings/` | Dynamic tool creation from config (endpoint and service types) |
-| `middleware/` | FastMCP middleware stack (bindings injection, serialization) |
+| `middleware/` | FastMCP middleware stack (response serialization) |
 | `runtime/` | CLI argument parsing, command handlers, tool runner |
 | `utilities/tool.py` | Tool discovery generator, tag system, schema extraction |
+| `utilities/elicitation.py` | Era-aware operator confirmation/input helpers for tools (`require_confirmation`, `collect_input`) |
 | `core/exceptions.py` | 19-class exception hierarchy with HTTP status mapping |
 
 **Non-obvious design decisions:**
@@ -245,6 +246,8 @@ Config objects are frozen Pydantic dataclasses — attempting to set attributes 
 
 Tools are discovered automatically — no registration code needed.
 
+**Tools that need operator confirmation or input:** use `itential_mcp.utilities.elicitation` (`require_confirmation`, `collect_input`, `CollectedInput`, `Elicitable`). Annotate the return as `Elicitable[Model]`, return an `InputRequiredResult` outcome unchanged, and keep the confirmation policy and prompt copy next to the tool (reference: `export_gateway_configuration` in `tools/gateway_manager.py`, currently the only adopter). Limits: the modern-era retry is protected by FastMCP's sealed request-state boundary rather than by this module, a client that did not declare elicitation is refused, the prompt depends on the host showing it, and `disable_elicitation` (operator-only, off by default) skips confirmations only.
+
 **`@annotate(...)` examples:**
 
 Read-only tool (`src/itential_mcp/tools/health.py`):
@@ -332,7 +335,7 @@ Config example: `docs/mcp.conf.example`
 
 ### Areas in Flux
 
-- FastMCP API compatibility: `pyproject.toml` pins `fastmcp>=3.4.1,<4` (locked at 3.4.11 in `uv.lock`). v0.12.1 fixed a breaking change where `include_tags`/`exclude_tags` kwargs were removed in FastMCP 3.x in favor of `enable()`/`disable()` API. Watch for further FastMCP API changes.
+- FastMCP / MCP SDK compatibility: `pyproject.toml` pins `fastmcp>=4.1.5,<5` and `mcp>=2,<3` (locked versions in `uv.lock`). FastMCP 4 negotiates the legacy (<=2025-11-25) and modern (2026-07-28, sessionless) protocol eras per connection, and elicitation behaves differently in each (see `utilities/elicitation.py`). Earlier FastMCP majors removed APIs this project used (`include_tags`/`exclude_tags` in 3.x, `exclude_args` in 4.x), so watch for further FastMCP API changes.
 - `ITENTIAL_MCP_SERVER_RESPONSE_FORMAT=toon` — TOON serialization support is relatively new (v0.10.0). Less battle-tested than JSON mode.
 
 ### Testing Gaps

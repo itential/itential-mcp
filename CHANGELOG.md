@@ -20,13 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tool_type`, `summary`, `status`, `duration_ms`, `error_message`). Tool
   input and output are intentionally omitted. (#440)
 - Python 3.15 is now a supported and tested runtime (CI matrix, tox,
-  classifiers); the supported range is 3.11-3.15.
+  classifiers); the supported range is 3.11-3.15. (#445)
 - New `disable_elicitation` server option (`[server]` config key or
   `ITENTIAL_MCP_SERVER_DISABLE_ELICITATION`, default false; no CLI flag). When
   true, `export_gateway_configuration` returns exports that contain secrets or
   user credentials without asking for confirmation. This is a deliberate
   security downgrade for clients that cannot show a confirmation prompt, such
-  as Claude Desktop.
+  as Claude Desktop. (#446)
 
 ### Changed
 - `export_gateway_configuration` now confirms exports that contain secrets or
@@ -49,10 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   helper stores in the state only distinguishes confirmation from collection
   rounds and is not an integrity control. The prompt still depends on the
   host showing it. The opt-out flag is documented for operators only and is no
-  longer part of the published tool description.
+  longer part of the published tool description. (#446)
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
-  dependencies resolve to releases with prebuilt 3.15 wheels.
+  dependencies resolve to releases with prebuilt 3.15 wheels. (#445)
 - BREAKING: `get_sessions` now returns at most 100 sessions per call (newest
   first) instead of every matching session, and an object (`results`, `total`,
   `returned`, `limit`, `skip`, `has_more`) instead of a bare list. Read
@@ -68,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   filtered to `end_turn` events unless `include_all_events` is set. (#440)
 - BREAKING: Dropped support for Python 3.10, which reached end-of-life on
   2026-10-31. The minimum supported version is now Python 3.11. Update your
-  environment to Python 3.11 or later before upgrading.
+  environment to Python 3.11 or later before upgrading. (#435)
 - BREAKING: Migrated to FastMCP 4 and the MCP Python SDK v2
   (fastmcp>=4.1.5,<5, mcp>=2,<3, pydantic>=2.12, starlette>=0.27). FastMCP 4
   negotiates both the legacy (<=2025-11-25) and modern (2026-07-28
@@ -85,6 +85,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whether to request the next page with `skip`. (#437)
 
 ### Fixed
+- Dynamic tool bindings (endpoint and service types) register and run on
+  FastMCP 4. The removed `exclude_args` registration option is replaced by a
+  per-binding closure that captures the tool configuration, so no internal
+  parameter appears in the tool schema, and the now-unneeded bindings
+  middleware was removed. Without this, startup would fail for any
+  deployment that configures bindings. (#438)
 - TaskMetricElement accepted a missing `_id` on input but declared a
   non-nullable `object_id`, which failed MCP output validation. (#437)
 - `itential-mcp call` works against a FastMCP 4 server: dropped the
