@@ -418,16 +418,22 @@ class TestStartWorkflowCoercion:
         )
         mock_context.request_context.lifespan_context.get.return_value.operations_manager.start_workflow.return_value = mock_job_response
 
-        await operations_manager.start_workflow(
-            mock_context,
-            "frr_device_cfg",
-            {"config": '["a", "b"]'},
-        )
+        with patch(
+            "itential_mcp.tools.operations_manager.logging.warning"
+        ) as mock_warning:
+            await operations_manager.start_workflow(
+                mock_context,
+                "frr_device_cfg",
+                {"config": '["a", "b"]'},
+            )
 
         call_args = mock_context.request_context.lifespan_context.get.return_value.operations_manager.start_workflow.call_args
         sent_data = call_args[0][1]
         assert sent_data["config"] == '["a", "b"]'
-        mock_context.warning.assert_awaited()
+        mock_warning.assert_called_once()
+        message = mock_warning.call_args[0][0]
+        assert "frr_device_cfg" in message
+        assert "skipping input coercion" in message
 
 
 class TestGetJobs:
@@ -1680,7 +1686,6 @@ class TestTriggerAutomation:
         """Create a mock Context object"""
         context = AsyncMock(spec=Context)
         context.info = AsyncMock()
-        context.warning = AsyncMock()
 
         mock_client = MagicMock()
         mock_operations_manager = AsyncMock()

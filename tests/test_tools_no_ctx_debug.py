@@ -11,8 +11,11 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent.parent / "src" / "itential_mcp" / "tools"
 
 
-def test_tools_do_not_call_ctx_debug() -> None:
-    """Tools must use the repo logger, not send ctx.debug notifications."""
+FORBIDDEN = {"debug", "info", "warning", "error"}
+
+
+def test_tools_do_not_call_ctx_log_methods() -> None:
+    """Tools must use the repo logger, not send ctx log notifications."""
     offenders: list[str] = []
     for path in sorted(TOOLS_DIR.glob("*.py")):
         tree = ast.parse(path.read_text())
@@ -20,9 +23,9 @@ def test_tools_do_not_call_ctx_debug() -> None:
             if (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "debug"
+                and node.func.attr in FORBIDDEN
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id in {"ctx", "context"}
             ):
                 offenders.append(f"{path.name}:{node.lineno}")
-    assert not offenders, f"ctx.debug calls found: {offenders}"
+    assert not offenders, f"ctx log calls found: {offenders}"

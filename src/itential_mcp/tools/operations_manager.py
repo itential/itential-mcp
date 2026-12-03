@@ -365,7 +365,7 @@ async def trigger_automation(
             )
             data = _coerce_data_to_schema(data, input_schema)
         except Exception as exc:
-            await ctx.warning(
+            logging.warning(
                 f"skipping input coercion for '{route_name}'; "
                 f"could not fetch workflow schema: {exc}"
             )
