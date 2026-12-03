@@ -106,10 +106,12 @@
 # confirmation.  This option is only available through this configuration
 # file or the environment variable; there is no command line option.
 #
-# Note: the confirmation is client-asserted.  The flow is stateless and the
-# server cannot prove a human saw the prompt; a client may supply its answer
-# up front.  It is a confirmation step for well-behaved clients, not a
-# server-side guarantee.
+# Note: the server cannot prove a human saw the prompt; it depends on the
+# host showing it.  On 2026-07-28 clients the answer is bound to a
+# server-sealed request state, so an up-front forged answer is refused.
+#
+# Note: this setting is scoped to confirmation prompts only and is a
+# security downgrade; it does not skip collecting required input.
 #
 # Default value: false
 # Environment variable: ITENTIAL_MCP_SERVER_DISABLE_ELICITATION

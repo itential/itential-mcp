@@ -35,8 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `InputRequiredResult` and retry with the answer; the document is released
   only on an explicit accept, and any other answer fails closed. The return
   type is now `ExportGatewayConfigurationResponse | InputRequiredResult`; the
-  published output schema is unchanged. The confirmation is client-asserted:
-  the modern flow is stateless, so it relies on the host showing the prompt.
+  published output schema is unchanged. On the modern flow
+  the confirmation is bound to a server-sealed request_state, so an up-front
+  forged accept fails closed on a single-process server; multi-replica
+  deployments will need a shared request-state key. The prompt still depends
+  on the host showing it.
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
   dependencies resolve to releases with prebuilt 3.15 wheels.
