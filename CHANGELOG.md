@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   paths; see the privacy section of `docs/observability.md`.
 
 ### Fixed
+- `get_device_configuration` now returns its declared response model instead
+  of a bare string, which removes a pydantic serializer warning logged when
+  the tool is called. The tool's output is unchanged.
 - The container and release workflows now only publish the `:latest` image tag
   and mark the GitHub release as Latest when the pushed tag is the highest
   stable semver tag, so a patch for an older line (e.g. v0.15.1 after v0.16.0)

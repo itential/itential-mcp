@@ -69,7 +69,8 @@ async def get_device_configuration(
     """
     await ctx.debug("inside get_device_configuration(...)")
     client = ctx.request_context.lifespan_context.get("client")
-    return await client.configuration_manager.get_device_configuration(name)
+    result = await client.configuration_manager.get_device_configuration(name)
+    return models.GetDeviceConfigurationResponse(result)
 
 
 @annotate(
