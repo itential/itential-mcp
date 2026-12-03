@@ -106,6 +106,15 @@ streams) and in-flight calls, then cancel whatever remains and exit. When a
 stream is cancelled this way the log can show an "Exception in ASGI
 application" traceback; it is expected and harmless.
 
+## `subscriptions/listen` streams
+
+On the 2026-07-28 protocol, FastMCP serves `subscriptions/listen` by default.
+These streams stay idle unless the server publishes events, and itential-mcp
+publishes none today. Handshake-era (2025-11-25 and earlier) clients are
+unaffected. To disable the method, set `FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN=false`
+before the server starts; it then answers `subscriptions/listen` with
+METHOD_NOT_FOUND.
+
 ## What this guidance does not cover
 
 Running one itential-mcp instance per *distinct* Itential Platform
