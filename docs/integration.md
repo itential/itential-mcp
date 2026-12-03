@@ -77,9 +77,9 @@ You can filter available tools using tags to limit functionality:
 |----------|-------------|---------|
 | `--include-tags` | Comma-separated list of tags to include | `--include-tags health,configuration_manager` |
 | `--exclude-tags` | Comma-separated list of tags to exclude | `--exclude-tags lifecycle_manager` |
-| `--transport` | Transport protocol (stdio/sse/http) | `--transport stdio` |
-| `--host` | Host for SSE/HTTP transport | `--host 0.0.0.0` |
-| `--port` | Port for SSE/HTTP transport | `--port 8000` |
+| `--transport` | Transport protocol (stdio/http) | `--transport stdio` |
+| `--host` | Host for HTTP transport | `--host 0.0.0.0` |
+| `--port` | Port for HTTP transport | `--port 8000` |
 
 ## Client-Specific Integration Examples
 

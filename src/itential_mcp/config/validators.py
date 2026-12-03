@@ -9,6 +9,7 @@ parameters. All validators follow a consistent pattern of raising
 ValueError on invalid input with clear error messages.
 """
 
+import argparse
 import re
 import ipaddress
 
@@ -100,3 +101,45 @@ def validate_host(host: str) -> str:
         )
 
     return host
+
+
+SSE_REMOVED_MESSAGE = (
+    "The 'sse' transport was removed. Use 'http' (Streamable HTTP) instead: "
+    "set transport = http, ITENTIAL_MCP_SERVER_TRANSPORT=http, or "
+    "--transport http."
+)
+
+
+def validate_transport(transport: str) -> str:
+    """Reject the removed legacy ``sse`` transport with a clear message.
+
+    Args:
+        transport: The transport value to validate.
+
+    Returns:
+        The transport value unchanged when it is not ``sse``.
+
+    Raises:
+        ValueError: If the transport is the removed ``sse`` transport.
+    """
+    if isinstance(transport, str) and transport.strip().lower() == "sse":
+        raise ValueError(SSE_REMOVED_MESSAGE)
+    return transport
+
+
+def parse_transport_arg(value: str) -> str:
+    """Parse the ``--transport`` CLI argument.
+
+    Args:
+        value: The raw command line value.
+
+    Returns:
+        The value unchanged when it is not ``sse``.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is the removed ``sse`` transport.
+    """
+    try:
+        return validate_transport(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc

@@ -1018,7 +1018,7 @@ export ITENTIAL_MCP_SERVER_TOOLS_PATH=/opt/itential/custom-tools
 export ITENTIAL_MCP_SERVER_INCLUDE_TAGS=public,production
 export ITENTIAL_MCP_SERVER_EXCLUDE_TAGS=experimental,testing
 
-itential-mcp --transport sse --host 0.0.0.0 --port 8000
+itential-mcp --transport http --host 0.0.0.0 --port 8000
 ```
 
 ## Summary

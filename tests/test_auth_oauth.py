@@ -536,7 +536,6 @@ class TestTransportCompatibility:
         jwt_provider = MagicMock(spec=JWTVerifier)
 
         assert supports_transport(jwt_provider, "stdio")
-        assert supports_transport(jwt_provider, "sse")
         assert supports_transport(jwt_provider, "http")
 
     def test_oauth_providers_support_http_transports_only(self):
@@ -547,7 +546,6 @@ class TestTransportCompatibility:
 
         for provider in [remote_provider, oauth_proxy, oauth_provider]:
             assert not supports_transport(provider, "stdio")
-            assert supports_transport(provider, "sse")
             assert supports_transport(provider, "http")
 
 

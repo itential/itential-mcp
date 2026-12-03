@@ -26,7 +26,7 @@ Build automation workflows, integrate with external systems, manage application 
 ### **Core Capabilities**
 - **79 Automation Tools** (all enabled by default): Comprehensive toolkit across 13 tag categories for all network automation needs
 - **Advanced Tool Selection**: Filter and control available tools using flexible tagging system
-- **Multiple Transport Methods**: stdio and HTTP (Streamable HTTP, recommended) transports with optional TLS encryption; legacy SSE transport is also available but deprecated
+- **Multiple Transport Methods**: stdio and HTTP (Streamable HTTP, recommended) transports with optional TLS encryption
 - **Dynamic Tool Discovery**: Automatically discovers and registers tools without code modifications
 - **Flexible Authentication**: Supports basic auth, OAuth 2.0, JWT, and role-based access for Itential Platform
 - **Comprehensive Configuration**: CLI parameters, environment variables, or configuration files
@@ -206,12 +206,6 @@ Start with HTTP transport (Streamable HTTP, recommended for web integration):
 itential-mcp run --transport http --host 0.0.0.0 --port 8000
 ```
 
-Start with SSE transport (deprecated - legacy HTTP+SSE, prefer http):
-
-```bash
-itential-mcp run --transport sse --host 0.0.0.0 --port 8000
-```
-
 ### General Options
 
 Global options can be specified before or after the command name.
@@ -231,7 +225,7 @@ itential-mcp run --config config.conf
 
  | Option           | Description                                       | Default           |
  |------------------|---------------------------------------------------|-------------------|
- | `--transport`    | Transport protocol (stdio, sse, http; sse is deprecated, prefer http) | stdio             |
+ | `--transport`    | Transport protocol (stdio, http) | stdio             |
  | `--host`         | Host address to listen on                         | 127.0.0.1         |
  | `--port`         | Port to listen on                                 | 8000              |
  | `--path`         | The HTTP path to use                              | /mcp              |
@@ -279,7 +273,7 @@ The MCP server reads configuration from environment variables, which means it mu
 - Implement least-privilege access controls
 - Rotate credentials regularly
 - Enable TLS and certificate verification in production
-- Use authentication (JWT, OAuth) for HTTP/SSE transports
+- Use authentication (JWT, OAuth) for the HTTP transport
 
 For production deployments, see the [TLS Configuration](docs/tls.md), [JWT Authentication](docs/jwt-authentication.md), [OAuth Authentication](docs/oauth-authentication.md), and [Deployment](docs/deployment.md) guides. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

@@ -9,7 +9,7 @@ The MCP server's `server.auth.type` setting recognizes two OAuth-related modes:
 1. **OAuth Provider** (`oauth`) - Intended to act as a full OAuth authorization server. **Not currently supported** -- see [OAuth Provider Mode](#oauth-provider-mode-not-currently-supported) below. Setting `auth_type` to `oauth` always raises `ConfigurationException` at startup.
 2. **OAuth Proxy** (`oauth_proxy`) - Proxies authentication to upstream OAuth providers (Google, Azure, Auth0, GitHub, Okta). This is the supported, working OAuth mode.
 
-Both modes require HTTP-based transports (`sse` or `http`) and are incompatible with the `stdio` transport.
+Both modes require the `http` transport and are incompatible with the `stdio` transport.
 
 ## Configuration Options
 
@@ -188,20 +188,20 @@ The server automatically normalizes all scope formats into a consistent list.
 
 OAuth authentication modes have specific transport requirements:
 
-| Auth Type | stdio | sse | http |
-|-----------|-------|-----|------|
-| `oauth` (not currently supported) | ❌ | ❌ | ❌ |
-| `oauth_proxy` | ❌ | ✅ | ✅ |
-| `jwt` | ✅ | ✅ | ✅ |
+| Auth Type | stdio | http |
+|-----------|-------|------|
+| `oauth` (not currently supported) | ❌ | ❌ |
+| `oauth_proxy` | ❌ | ✅ |
+| `jwt` | ✅ | ✅ |
 
-OAuth requires HTTP-based transports because it needs to handle redirect URLs and callback endpoints. `oauth` is listed here for completeness only -- it always raises `ConfigurationException` at startup regardless of transport; see [OAuth Provider Mode](#oauth-provider-mode-not-currently-supported).
+OAuth requires the `http` transport because it needs to handle redirect URLs and callback endpoints. `oauth` is listed here for completeness only -- it always raises `ConfigurationException` at startup regardless of transport; see [OAuth Provider Mode](#oauth-provider-mode-not-currently-supported).
 
 ## Complete Examples
 
-### Google OAuth with SSE Transport
+### Google OAuth with HTTP Transport
 
 ```bash
-# Set up Google OAuth with Server-Sent Events transport
+# Set up Google OAuth with Streamable HTTP transport
 export ITENTIAL_MCP_SERVER_AUTH_TYPE="oauth_proxy"
 export ITENTIAL_MCP_SERVER_AUTH_OAUTH_PROVIDER_TYPE="google"
 export ITENTIAL_MCP_SERVER_AUTH_OAUTH_CLIENT_ID="123456789.apps.googleusercontent.com"
@@ -213,7 +213,7 @@ export ITENTIAL_MCP_SERVER_AUTH_OAUTH_SCOPES="openid email profile"
 export ITENTIAL_MCP_SERVER_AUTH_JWKS_URI="https://www.googleapis.com/oauth2/v3/certs"
 
 # Start the server
-itential-mcp --transport sse --host 0.0.0.0 --port 8000
+itential-mcp --transport http --host 0.0.0.0 --port 8000
 ```
 
 ### Azure AD with Custom Scopes
@@ -229,7 +229,7 @@ export ITENTIAL_MCP_SERVER_AUTH_OAUTH_REDIRECT_URI="https://your-domain.com/auth
 export ITENTIAL_MCP_SERVER_AUTH_OAUTH_SCOPES="https://graph.microsoft.com/User.Read openid email profile"
 export ITENTIAL_MCP_SERVER_AUTH_JWKS_URI="https://login.microsoftonline.com/your-tenant-id/discovery/v2.0/keys"
 
-itential-mcp --transport sse --host 0.0.0.0 --port 8000
+itential-mcp --transport http --host 0.0.0.0 --port 8000
 ```
 
 ## Authentication Flow
@@ -263,7 +263,7 @@ ConfigurationException: OAuth proxy authentication requires a token verifier: se
 
 **Transport compatibility:**
 ```
-OAuth providers only support HTTP-based transports (sse, http), not stdio
+OAuth providers only support the http transport, not stdio
 ```
 
 ### Debugging OAuth Issues

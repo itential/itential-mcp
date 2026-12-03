@@ -77,7 +77,7 @@ When contributing to Itential MCP:
 ### Transport Security
 
 - **stdio**: Inherits security context of the parent process
-- **SSE/HTTP**: Supports HTTPS/TLS encryption
+- **HTTP**: Supports HTTPS/TLS encryption
 - **Authentication**: Integration with Itential Platform authentication
 
 ### Data Handling

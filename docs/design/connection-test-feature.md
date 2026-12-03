@@ -88,7 +88,7 @@ Connection test: FAILED
 $ itential-mcp run --test-connection-on-startup
 [2026-01-27 10:30:00] INFO: Testing platform connection...
 [2026-01-27 10:30:01] INFO: Connection test successful
-[2026-01-27 10:30:01] INFO: Starting MCP server (transport=sse, port=8000)
+[2026-01-27 10:30:01] INFO: Starting MCP server (transport=http, port=8000)
 ```
 
 ### Story 4: CI/CD Pipeline Validation

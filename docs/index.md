@@ -88,7 +88,7 @@ pip install itential-mcp
 itential-mcp
 
 # Start with web interface
-itential-mcp --transport sse --host 0.0.0.0 --port 8000
+itential-mcp --transport http --host 0.0.0.0 --port 8000
 
 # Role-specific tools
 itential-mcp --include-tags "health,configuration_manager"
@@ -156,7 +156,7 @@ ITENTIAL_MCP_PLATFORM_PASSWORD="password"
 # Test platform connection
 itential-mcp test --verbose
 
-# Check server health (HTTP/SSE transport)
+# Check server health (HTTP transport)
 curl http://localhost:8000/status/healthz
 
 # Enable debug logging

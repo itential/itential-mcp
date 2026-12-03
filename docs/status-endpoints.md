@@ -25,7 +25,6 @@ These endpoints enable sophisticated orchestration strategies including:
 The status endpoints are exclusively available when the MCP server is configured with HTTP-based transport protocols. This design choice ensures that health checks can be performed independently of the MCP communication protocol.
 
 **Supported Transports:**
-- **Server-Sent Events (SSE)**: Real-time bidirectional communication with HTTP foundation
 - **Streamable HTTP**: Request-response based HTTP communication
 
 **Unsupported Transport:**
@@ -506,7 +505,7 @@ spec:
     # Environment configuration
     env:
     - name: ITENTIAL_MCP_SERVER_TRANSPORT
-      value: "sse"
+      value: "http"
     - name: ITENTIAL_MCP_SERVER_HOST  
       value: "0.0.0.0"
     - name: ITENTIAL_MCP_SERVER_PORT
@@ -870,30 +869,6 @@ server {
 
 The status endpoints are exclusively available when the Itential MCP server is configured with HTTP-based transport protocols. This architectural decision ensures that health monitoring can be performed independently of the primary MCP communication channel.
 
-#### Server-Sent Events (SSE) Transport
-
-```bash
-# Basic SSE configuration
-itential-mcp --transport sse --host 0.0.0.0 --port 8000
-
-# Advanced SSE configuration with environment variables
-export ITENTIAL_MCP_SERVER_TRANSPORT=sse
-export ITENTIAL_MCP_SERVER_HOST=0.0.0.0
-export ITENTIAL_MCP_SERVER_PORT=8000
-export ITENTIAL_MCP_SERVER_LOG_LEVEL=INFO
-itential-mcp
-
-# Configuration file based setup
-itential-mcp --config /etc/itential-mcp/config.yaml
-```
-
-**SSE Transport Characteristics:**
-- **Real-time Communication**: Bidirectional communication with HTTP foundation
-- **Web-compatible**: Suitable for browser-based clients and web applications
-- **Event-driven**: Supports streaming responses and server-sent events
-- **HTTP-based Health Checks**: Full support for all status endpoints
-- **Load Balancer Friendly**: Standard HTTP endpoints work with all load balancers
-
 #### Streamable HTTP Transport
 
 ```bash
@@ -940,12 +915,12 @@ itential-mcp --transport stdio
 
 ### Configuration Examples and Best Practices
 
-#### Production SSE Configuration
+#### Production HTTP Configuration
 
 ```yaml
-# config.yaml - Production SSE setup
+# config.yaml - Production HTTP setup
 server:
-  transport: sse
+  transport: http
   host: "0.0.0.0"
   port: 8000
   log_level: "INFO"
@@ -1022,7 +997,7 @@ platform:
 
 ```bash
 # Core server settings
-export ITENTIAL_MCP_SERVER_TRANSPORT=sse
+export ITENTIAL_MCP_SERVER_TRANSPORT=http
 export ITENTIAL_MCP_SERVER_HOST=0.0.0.0
 export ITENTIAL_MCP_SERVER_PORT=8000
 export ITENTIAL_MCP_SERVER_PATH=/api/mcp

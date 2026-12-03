@@ -692,7 +692,7 @@ def _write_config_file(tmp_path, section: str, key: str, value: str):
 # loaders.py).
 _PRECEDENCE_CASES = [
     # --- ServerConfig (15) ---
-    ("server", "transport", "ITENTIAL_MCP_SERVER_TRANSPORT", "stdio", "sse", "sse"),
+    ("server", "transport", "ITENTIAL_MCP_SERVER_TRANSPORT", "stdio", "http", "http"),
     ("server", "host", "ITENTIAL_MCP_SERVER_HOST", "10.0.0.1", "10.0.0.2", "10.0.0.2"),
     ("server", "port", "ITENTIAL_MCP_SERVER_PORT", "8000", "9001", 9001),
     (
@@ -1017,21 +1017,21 @@ class TestConfigPrecedence:
     fields on ServerConfig, AuthConfig, and PlatformConfig.
     """
 
-    def test_sse_transport_not_downgraded_by_config_file(self, tmp_path, monkeypatch):
+    def test_http_transport_not_downgraded_by_config_file(self, tmp_path, monkeypatch):
         """Regression test for the reported bug symptom.
 
         A config file setting transport = stdio must not silently override
-        ITENTIAL_MCP_SERVER_TRANSPORT=sse from the environment.
+        ITENTIAL_MCP_SERVER_TRANSPORT=http from the environment.
         """
         _clear_itential_env(monkeypatch)
 
         config_path = _write_config_file(tmp_path, "server", "transport", "stdio")
         monkeypatch.setenv("ITENTIAL_MCP_CONFIG", config_path)
-        monkeypatch.setenv("ITENTIAL_MCP_SERVER_TRANSPORT", "sse")
+        monkeypatch.setenv("ITENTIAL_MCP_SERVER_TRANSPORT", "http")
 
         cfg = config_module.get()
 
-        assert cfg.server.transport == "sse"
+        assert cfg.server.transport == "http"
 
     @pytest.mark.parametrize(
         "section,file_key,env_var,file_value,env_value,expected",
@@ -1174,11 +1174,11 @@ class TestConfigPrecedence:
         config_path = _write_config_file(tmp_path, "server", "transport", "stdio")
         monkeypatch.setenv("ITENTIAL_MCP_CONFIG", config_path)
 
-        runtime.parse_args(["run", "--transport", "sse"])
+        runtime.parse_args(["run", "--transport", "http"])
 
         cfg = config_module.get()
 
-        assert cfg.server.transport == "sse"
+        assert cfg.server.transport == "http"
 
     def test_env_var_beats_cli_flag_and_file(self, tmp_path, monkeypatch):
         """A real env var beats both a CLI flag and the config file.
@@ -1194,7 +1194,7 @@ class TestConfigPrecedence:
         monkeypatch.setenv("ITENTIAL_MCP_CONFIG", config_path)
         monkeypatch.setenv("ITENTIAL_MCP_SERVER_TRANSPORT", "http")
 
-        runtime.parse_args(["run", "--transport", "sse"])
+        runtime.parse_args(["run", "--transport", "stdio"])
 
         # The real env var must not have been overwritten by the CLI flag.
         assert os.environ["ITENTIAL_MCP_SERVER_TRANSPORT"] == "http"
@@ -1422,6 +1422,49 @@ class TestConfigFileAuthSectionParsing:
         """Direct unit test of the _strip_auth_prefix() helper."""
         assert _strip_auth_prefix(raw_key) == expected
 
+    def test_sse_transport_rejected_by_model(self):
+        """The removed sse transport fails with an actionable message."""
+        from pydantic import ValidationError
+
+        from itential_mcp.config.models import ServerConfig
+
+        with pytest.raises(ValidationError) as exc_info:
+            ServerConfig(transport="sse")
+
+        assert "sse' transport was removed" in str(exc_info.value)
+        assert "http" in str(exc_info.value)
+
+    def test_sse_transport_rejected_from_env(self, monkeypatch):
+        """ITENTIAL_MCP_SERVER_TRANSPORT=sse fails with the removal message."""
+        _clear_itential_env(monkeypatch)
+        monkeypatch.setenv("ITENTIAL_MCP_SERVER_TRANSPORT", "sse")
+
+        with pytest.raises(Exception) as exc_info:
+            config_module.get()
+
+        assert "sse' transport was removed" in str(exc_info.value)
+
+    def test_sse_transport_rejected_from_config_file(self, tmp_path, monkeypatch):
+        """A config file with transport = sse fails with the removal message."""
+        _clear_itential_env(monkeypatch)
+        config_path = _write_config_file(tmp_path, "server", "transport", "sse")
+        monkeypatch.setenv("ITENTIAL_MCP_CONFIG", config_path)
+
+        with pytest.raises(Exception) as exc_info:
+            config_module.get()
+
+        assert "sse' transport was removed" in str(exc_info.value)
+
+    def test_sse_transport_rejected_from_cli(self, tmp_path, monkeypatch, capsys):
+        """--transport sse exits with the removal message, not a bare choice error."""
+        _clear_itential_env(monkeypatch)
+        argument_groups._get_arguments_from_config.cache_clear()
+
+        with pytest.raises(SystemExit):
+            runtime.parse_args(["run", "--transport", "sse"])
+
+        assert "sse' transport was removed" in capsys.readouterr().err
+
     def test_server_section_nonauth_keys_still_route_to_server(
         self, tmp_path, monkeypatch
     ):
@@ -1429,12 +1472,12 @@ class TestConfigFileAuthSectionParsing:
         dispatch-order reorder, not be accidentally diverted into auth."""
         _clear_itential_env(monkeypatch)
 
-        config_path = _write_config_file(tmp_path, "server", "transport", "sse")
+        config_path = _write_config_file(tmp_path, "server", "transport", "http")
         monkeypatch.setenv("ITENTIAL_MCP_CONFIG", config_path)
 
         cfg = config_module.get()
 
-        assert cfg.server.transport == "sse"
+        assert cfg.server.transport == "http"
 
     def test_env_beats_server_section_auth_oauth_field(self, tmp_path, monkeypatch):
         """ITENTIAL_MCP_SERVER_AUTH_OAUTH_CLIENT_ID still beats a

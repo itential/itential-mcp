@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are kept.
 
 ### Changed
+- BREAKING: The legacy HTTP+SSE `sse` server transport was removed (it was
+  deprecated in 0.14.0, #406). Valid transports are now `stdio` and `http`.
+  Setting `sse` (`--transport sse`, `ITENTIAL_MCP_SERVER_TRANSPORT=sse`, or
+  `transport = sse` in the config file) now fails at startup with an error
+  that says to use `http`. Migrate with `--transport http` or
+  `ITENTIAL_MCP_SERVER_TRANSPORT=http`. Clients of the old `/sse` and
+  `/messages` endpoints must move to the Streamable HTTP endpoint, served at
+  `/mcp` by default (`--path` / `ITENTIAL_MCP_SERVER_PATH`). An invalid
+  `ITENTIAL_MCP_SERVER_TRANSPORT` value is now also rejected at config load.
 - Update fastmcp to 4.2.x (uv.lock refresh): fastmcp 4.1.5 -> 4.2.6,
   fastmcp-slim 4.1.5 -> 4.2.6, py-key-value-aio 0.4.4 -> 0.5.0,
   uncalled-for 0.4.1 -> 0.6.4, aiofile 3.9.0 -> 3.12.3, caio 0.9.25 ->

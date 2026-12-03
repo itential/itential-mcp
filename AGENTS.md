@@ -11,7 +11,7 @@ Itential MCP is a production-grade Model Context Protocol (MCP) server that brid
 **Primary data flow:**
 
 ```
-AI Agent → MCP Transport (stdio|sse|http)
+AI Agent → MCP Transport (stdio|http)
   → Middleware Stack (timing → logging → serialization)
     → FastMCP tool dispatch
       → Tool function (tools/*.py)
@@ -60,7 +60,7 @@ AI Agent → MCP Transport (stdio|sse|http)
 | `fastmcp` | MCP server framework — handles protocol, tool registration, middleware, transports |
 | `ipsdk>=0.9.0` | Itential Platform SDK — async HTTP client with auth and connection pooling |
 | `pydantic` | Config models (frozen dataclasses), tool return types, validation |
-| `uvicorn` | ASGI server for SSE and HTTP transports |
+| `uvicorn` | ASGI server for the HTTP transport |
 | `python-toon` | Alternative response serialization format (configured via `ITENTIAL_MCP_SERVER_RESPONSE_FORMAT=toon`) |
 | `wsproto` | WebSocket protocol support |
 | `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` (optional `otel` extra; `-grpc` in `otel-grpc`) | Trace export only; also in the dev group for tests |
@@ -111,7 +111,7 @@ make ci             # Full pipeline: clean → format → check → check-header
 
 ```bash
 uv run itential-mcp run                                         # stdio (direct process)
-uv run itential-mcp run --transport sse --host 0.0.0.0 --port 8000   # SSE
+uv run itential-mcp run --transport http --host 0.0.0.0 --port 8000   # Streamable HTTP
 uv run itential-mcp run --config config.conf                    # from config file
 ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG uv run itential-mcp run    # verbose logging
 ```
@@ -147,7 +147,7 @@ ITENTIAL_MCP_PLATFORM_PASSWORD=secret
 ITENTIAL_MCP_PLATFORM_DISABLE_TLS=true       # Dev only
 ITENTIAL_MCP_PLATFORM_DISABLE_VERIFY=true    # Dev only
 ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG
-ITENTIAL_MCP_SERVER_TRANSPORT=sse
+ITENTIAL_MCP_SERVER_TRANSPORT=http
 ITENTIAL_MCP_SERVER_PORT=8000
 ITENTIAL_MCP_DEBUG=true                       # Enables full tracebacks on error
 ```

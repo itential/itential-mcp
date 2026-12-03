@@ -17,7 +17,7 @@ All configuration values follow the naming convention ITENTIAL_MCP_<section>_<pa
 """
 
 # Server Configuration Defaults
-ITENTIAL_MCP_SERVER_TRANSPORT = "stdio"  # MCP transport protocol: stdio, sse, or http
+ITENTIAL_MCP_SERVER_TRANSPORT = "stdio"  # MCP transport protocol: stdio or http
 ITENTIAL_MCP_SERVER_HOST = "127.0.0.1"  # Server host address for network transports
 ITENTIAL_MCP_SERVER_PORT = 8000  # Server port for network transports
 ITENTIAL_MCP_SERVER_CERTIFICATE_FILE = (

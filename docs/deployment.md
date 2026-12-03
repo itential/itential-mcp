@@ -91,7 +91,7 @@ Two things are worth planning around when doing this:
   not one shared connection — plan platform-side session/connection limits
   accordingly.
 - **A given client's transport connection is sticky to whichever instance
-  accepted it.** A single stdio process, or a single long-lived HTTP/SSE
+  accepted it.** A single stdio process, or a single long-lived HTTP
   connection, is served by one instance for its duration — same as any other
   stateless-per-request service with a persistent client connection. This
   does not require special handling; it's just not something a load balancer
@@ -100,7 +100,7 @@ Two things are worth planning around when doing this:
 
 ## Shutdown behavior
 
-On SIGINT or SIGTERM the HTTP and SSE transports stop accepting connections
+On SIGINT or SIGTERM the HTTP transport stops accepting connections
 and wait up to 5 seconds for open streams (including `subscriptions/listen`
 streams) and in-flight calls, then cancel whatever remains and exit. When a
 stream is cancelled this way the log can show an "Exception in ASGI

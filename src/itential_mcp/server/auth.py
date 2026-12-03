@@ -286,14 +286,14 @@ def supports_transport(auth_provider: AuthProvider, transport: str) -> bool:
 
     Args:
         auth_provider (AuthProvider): The authentication provider to check.
-        transport (str): The transport type (stdio, sse, http).
+        transport (str): The transport type (stdio, http).
 
     Returns:
         bool: True if the provider supports the transport, False otherwise.
     """
     # OAuth providers only work with HTTP-based transports
     if isinstance(auth_provider, (RemoteAuthProvider, OAuthProxy, OAuthProvider)):
-        return transport in ("sse", "http")
+        return transport == "http"
 
     # JWT can work with any transport
     if isinstance(auth_provider, JWTVerifier):

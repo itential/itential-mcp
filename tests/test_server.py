@@ -94,34 +94,6 @@ class TestRun:
     @patch("itential_mcp.server.server.Server")
     @patch("itential_mcp.server.server.config.get")
     @patch("itential_mcp.server.server.logging.set_level")
-    async def test_run_sse_transport_success(
-        self, mock_set_level, mock_config_get, mock_server_class
-    ):
-        """Test successful server run with SSE transport"""
-        mock_config = MagicMock()
-        mock_config.server.transport = "sse"
-        mock_config.server.host = "0.0.0.0"
-        mock_config.server.port = 8000
-        mock_config.server.log_level = "INFO"
-        mock_config_get.return_value = mock_config
-
-        # Setup server instance mock
-        mock_server_instance = MagicMock()
-        mock_server_instance.run = AsyncMock()
-        mock_server_instance.__aenter__ = AsyncMock(return_value=mock_server_instance)
-        mock_server_instance.__aexit__ = AsyncMock(return_value=None)
-        mock_server_class.return_value = mock_server_instance
-
-        await server.run()
-
-        mock_set_level.assert_called_once_with("INFO")
-        mock_server_class.assert_called_once_with(mock_config)
-        mock_server_instance.run.assert_called_once()
-
-    @pytest.mark.asyncio
-    @patch("itential_mcp.server.server.Server")
-    @patch("itential_mcp.server.server.config.get")
-    @patch("itential_mcp.server.server.logging.set_level")
     async def test_run_http_transport_success(
         self, mock_set_level, mock_config_get, mock_server_class
     ):
@@ -349,7 +321,7 @@ class TestRun:
     ):
         """Test server handles missing configuration keys gracefully"""
         mock_config = MagicMock()
-        mock_config.server.transport = "sse"  # Missing host, port, log_level
+        mock_config.server.transport = "http"  # Missing host, port, log_level
         mock_config.server.log_level = "INFO"
         mock_config_get.return_value = mock_config
 
@@ -590,7 +562,7 @@ class TestServerClass:
     def test_server_init(self):
         """Test Server class initialization"""
         mock_config = MagicMock()
-        mock_config.server.transport = "sse"
+        mock_config.server.transport = "http"
         mock_config.server.host = "127.0.0.1"
         mock_config.server.port = 8000
         mock_config.server.log_level = "INFO"
@@ -599,139 +571,6 @@ class TestServerClass:
 
         assert server_instance.config == mock_config
         assert server_instance.mcp is None
-
-    @pytest.mark.asyncio
-    @patch("itential_mcp.server.server.uvicorn.Server")
-    @patch("itential_mcp.server.server.Server.__aenter__")
-    @patch("itential_mcp.server.server.Server.__aexit__")
-    async def test_server_run_sse_transport_with_uvicorn(
-        self, mock_aexit, mock_aenter, mock_uvicorn_server
-    ):
-        """Test Server.run() method with SSE transport uses uvicorn"""
-        # Setup config for SSE transport
-        mock_config = MagicMock()
-        mock_config.server.transport = "sse"
-        mock_config.server.host = "0.0.0.0"
-        mock_config.server.port = 8080
-        mock_config.server.certificate_file = None
-        mock_config.server.private_key_file = None
-        mock_config.server.path = "/mcp"
-        mock_config.server.test_connection_on_startup = False
-
-        # Create server instance
-        server_instance = server_module.Server(mock_config)
-
-        # Mock MCP instance
-        mock_mcp = MagicMock()
-        mock_mcp.http_app = MagicMock(return_value="test_app")
-        server_instance.mcp = mock_mcp
-
-        # Mock uvicorn Server and Config
-        mock_uvicorn_instance = MagicMock()
-        mock_uvicorn_instance.serve = AsyncMock()
-        mock_uvicorn_server.return_value = mock_uvicorn_instance
-
-        with patch("itential_mcp.server.server.uvicorn.Config") as mock_uvicorn_config:
-            await server_instance.run()
-
-            # Verify uvicorn Config was created correctly
-            mock_uvicorn_config.assert_called_once_with(
-                app="test_app",
-                host="0.0.0.0",
-                port=8080,
-                ssl_certfile=None,
-                ssl_keyfile=None,
-                ws="wsproto",
-                timeout_graceful_shutdown=5,
-            )
-
-            # Verify uvicorn Server was created and serve was called
-            mock_uvicorn_server.assert_called_once()
-            mock_uvicorn_instance.serve.assert_called_once()
-
-    @pytest.mark.asyncio
-    @patch("itential_mcp.server.server.uvicorn.Server")
-    @patch("itential_mcp.server.server.Server.__aenter__")
-    @patch("itential_mcp.server.server.Server.__aexit__")
-    @patch("itential_mcp.server.server.logging.warning")
-    async def test_server_run_sse_transport_emits_deprecation_warning(
-        self, mock_warning, mock_aexit, mock_aenter, mock_uvicorn_server
-    ):
-        """Test Server.run() logs a deprecation warning for the sse transport"""
-        mock_config = MagicMock()
-        mock_config.server.transport = "sse"
-        mock_config.server.host = "0.0.0.0"
-        mock_config.server.port = 8080
-        mock_config.server.certificate_file = None
-        mock_config.server.private_key_file = None
-        mock_config.server.path = "/mcp"
-        mock_config.server.test_connection_on_startup = False
-
-        server_instance = server_module.Server(mock_config)
-
-        mock_mcp = MagicMock()
-        mock_mcp.http_app = MagicMock(return_value="test_app")
-        server_instance.mcp = mock_mcp
-
-        mock_uvicorn_instance = MagicMock()
-        mock_uvicorn_instance.serve = AsyncMock()
-        mock_uvicorn_server.return_value = mock_uvicorn_instance
-
-        with patch("itential_mcp.server.server.uvicorn.Config"):
-            await server_instance.run()
-
-        mock_warning.assert_called_once()
-
-    @pytest.mark.asyncio
-    @patch("itential_mcp.server.server.uvicorn.Server")
-    async def test_server_run_http_transport_does_not_emit_deprecation_warning(
-        self, mock_uvicorn_server
-    ):
-        """Test Server.run() does not log a deprecation warning for http transport"""
-        mock_config = MagicMock()
-        mock_config.server.transport = "http"
-        mock_config.server.host = "localhost"
-        mock_config.server.port = 3000
-        mock_config.server.certificate_file = None
-        mock_config.server.private_key_file = None
-        mock_config.server.path = "/mcp"
-        mock_config.server.test_connection_on_startup = False
-
-        server_instance = server_module.Server(mock_config)
-
-        mock_mcp = MagicMock()
-        mock_mcp.http_app = MagicMock(return_value="test_app")
-        server_instance.mcp = mock_mcp
-
-        mock_uvicorn_instance = MagicMock()
-        mock_uvicorn_instance.serve = AsyncMock()
-        mock_uvicorn_server.return_value = mock_uvicorn_instance
-
-        with (
-            patch("itential_mcp.server.server.uvicorn.Config"),
-            patch("itential_mcp.server.server.logging.warning") as mock_warning,
-        ):
-            await server_instance.run()
-
-        mock_warning.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_server_run_stdio_transport_does_not_emit_deprecation_warning(self):
-        """Test Server.run() does not log a deprecation warning for stdio transport"""
-        mock_config = MagicMock()
-        mock_config.server.transport = "stdio"
-        mock_config.server.test_connection_on_startup = False
-
-        server_instance = server_module.Server(mock_config)
-
-        mock_mcp = MagicMock()
-        mock_mcp.run_async = AsyncMock()
-        server_instance.mcp = mock_mcp
-
-        with patch("itential_mcp.server.server.logging.warning") as mock_warning:
-            await server_instance.run()
-
-        mock_warning.assert_not_called()
 
     @pytest.mark.asyncio
     @patch("itential_mcp.server.server.uvicorn.Server")
@@ -803,7 +642,7 @@ class TestServerClass:
     async def test_server_run_missing_mcp_instance(self):
         """Test Server.run() method when mcp instance is None"""
         mock_config = MagicMock()
-        mock_config.server.transport = "sse"
+        mock_config.server.transport = "http"
         mock_config.server.host = "127.0.0.1"
         mock_config.server.port = 8000
         mock_config.server.test_connection_on_startup = False
@@ -853,7 +692,7 @@ class TestServerClass:
 
         for case in test_cases:
             mock_config = MagicMock()
-            mock_config.server.transport = "sse"
+            mock_config.server.transport = "http"
             mock_config.server.host = "127.0.0.1"
             mock_config.server.port = 8000
             mock_config.server.certificate_file = case["certificate_file"]

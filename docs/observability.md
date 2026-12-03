@@ -130,7 +130,7 @@ Other mitigations:
 
 - **Non-blocking.** Spans are exported by a background batch processor thread. A slow or unreachable collector does not delay or fail tool calls; the SDK logs the export failure and drops the batch when its queue is full.
 - **Shutdown.** With a reachable collector, shutdown is fast. On server exit the pending batch is flushed, bounded by `shutdown_timeout` (5 seconds by default). With an unreachable collector, exit is delayed by at most about that long plus one second of margin, and pending spans are dropped. A stdio host that force-terminates the server quickly (FastMCP's own client does so after about 2 seconds) can cut the final flush short when the collector is unreachable.
-- **Transports.** Works the same on `stdio`, `sse` and `http`. On `stdio`, nothing is written to stdout by the exporter.
+- **Transports.** Works the same on `stdio` and `http`. On `stdio`, nothing is written to stdout by the exporter.
 - **`mode`.** `native` creates spans. `propagation_only` creates none but still continues incoming trace context. `off` disables both. With `mode = off`, no tracer provider is installed, but the setting is still applied to FastMCP's global `telemetry_mode` for the process. Because FastMCP only uses the OpenTelemetry API, spans are a no-op without an SDK, which is why tracing does nothing until `enabled` is true.
 
 ## Testing locally
