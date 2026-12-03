@@ -712,6 +712,14 @@ class TelemetryConfig:
         validate_default=True,
     )
 
+    redact_exceptions: bool = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS",
+        "Remove exception messages, stack traces and span status text from "
+        "exported spans",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS,
+        env_getter=env.getbool,
+    )
+
     @field_validator("shutdown_timeout")
     @classmethod
     def _validate_shutdown_timeout(cls, v: float) -> float:

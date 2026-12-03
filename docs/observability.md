@@ -114,10 +114,16 @@ Other attributes that identify callers:
 
 `headers` is a secret. It is not logged and is excluded from the config repr, but it is sent to the collector on every export. The SDK's own transient-error log lines (for example when the collector refuses connections) include the endpoint host and port at the SDK's log level; headers never appear in them.
 
-There is no redaction switch in this version. Treat the collector as a trusted destination:
+### Redacting exception text
+
+Set `redact_exceptions = true` (or `ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS=true`) to strip exception text before spans leave the process. It is off by default.
+
+When on, the exporter removes `exception.message` and `exception.stacktrace` from `exception` events and clears the span status description. Still exported: the `exception` event itself with `exception.type` (and `exception.escaped`), the status code (`ERROR`), `error.type`, `rpc.response.status_code` and all other span attributes. FastMCP sets no other attribute that carries exception text. `mcp.session.id`, `enduser.id` and `enduser.scope` are not affected by this option.
+
+Other mitigations:
 
 - use TLS (`https://` or gRPC with TLS) and restrict who can read stored traces;
-- if you do not want exception details stored, drop them at the collector, for example with the OpenTelemetry Collector `attributes` or `transform` processor removing `exception.stacktrace` and `exception.message` from span events (and the span status message);
+- alternatively drop exception details at the collector, for example with the OpenTelemetry Collector `attributes` or `transform` processor;
 - lower `sampling_ratio` to reduce volume.
 
 ## Behavior

@@ -49,11 +49,13 @@ class TestDefaults:
         assert cfg.insecure is False
         assert cfg.certificate_file is None
         assert cfg.shutdown_timeout == 5.0
+        assert cfg.redact_exceptions is False
 
     def test_defaults_module(self):
         assert defaults.ITENTIAL_MCP_TELEMETRY_ENABLED is False
         assert defaults.ITENTIAL_MCP_TELEMETRY_MODE == "native"
         assert defaults.ITENTIAL_MCP_TELEMETRY_INSECURE is False
+        assert defaults.ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS is False
 
     def test_root_config_includes_telemetry(self):
         assert config_module.Config().telemetry.enabled is False
@@ -77,6 +79,7 @@ class TestEnvOverride:
             "INSECURE": "true",
             "CERTIFICATE_FILE": "/etc/ca.pem",
             "SHUTDOWN_TIMEOUT": "2.5",
+            "REDACT_EXCEPTIONS": "true",
         }
         for key, value in values.items():
             monkeypatch.setenv(f"ITENTIAL_MCP_TELEMETRY_{key}", value)
@@ -94,6 +97,7 @@ class TestEnvOverride:
         assert cfg.insecure is True
         assert cfg.certificate_file == "/etc/ca.pem"
         assert cfg.shutdown_timeout == 2.5
+        assert cfg.redact_exceptions is True
 
     def test_standard_otel_env_does_not_populate_fields(self, monkeypatch):
         """OTEL_* variables are applied by the bootstrap, not copied here."""
@@ -204,3 +208,10 @@ class TestFloatHelpers:
         assert env.getfloat("X_TEST_FLOAT", None) is None
         monkeypatch.setenv("X_TEST_FLOAT", "0.75")
         assert env.getfloat("X_TEST_FLOAT", None) == 0.75
+
+
+class TestRedactExceptionsFile:
+    def test_file_value(self, tmp_path, monkeypatch):
+        path = _write(tmp_path, "[telemetry]\nredact_exceptions = true\n")
+        monkeypatch.setenv("ITENTIAL_MCP_CONFIG", path)
+        assert config_module.get().telemetry.redact_exceptions is True

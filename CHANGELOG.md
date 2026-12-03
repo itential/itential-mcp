@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   successful calls are not exported, but failed calls export exception text and
   stack traces, which can include Platform URLs, response bodies and local
   paths; see the privacy section of `docs/observability.md`.
+- New opt-in `[telemetry] redact_exceptions` option
+  (`ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS`, default false). When true,
+  exception messages, stack traces and span status descriptions are removed
+  from exported spans; exception type, `error.type` and the error status code
+  are kept.
 
 ### Changed
 - Update fastmcp to 4.2.x (uv.lock refresh): fastmcp 4.1.5 -> 4.2.6,

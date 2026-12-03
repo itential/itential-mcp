@@ -15,6 +15,9 @@ Tracing is opt-in. When ``TelemetryConfig.enabled`` is false,
 ``configure_tracing`` returns immediately without importing the SDK and
 without touching FastMCP's settings.
 
+When ``TelemetryConfig.redact_exceptions`` is true the exporter is wrapped so
+exception messages, stack traces and span status text never leave the process.
+
 Precedence: a value set in ``TelemetryConfig`` wins; an unset value defers to
 the standard ``OTEL_*`` environment variable (endpoint, headers, protocol,
 service name, sampler argument, resource attributes), then to a built-in
@@ -324,6 +327,10 @@ def configure_tracing(cfg: TelemetryConfig) -> None:
     ratio = _resolve_ratio(cfg)
     resource = Resource.create(_build_resource_attributes(cfg))
     exporter = _build_exporter(cfg, protocol)
+    if cfg.redact_exceptions:
+        from ._redaction import RedactingSpanExporter
+
+        exporter = RedactingSpanExporter(exporter)
 
     provider = TracerProvider(
         resource=resource,
