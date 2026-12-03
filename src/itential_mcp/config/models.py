@@ -280,10 +280,10 @@ class ServerConfig:
         env_getter=env.getint,
     )
 
-    disable_elicitation: bool = _create_field_with_env(
-        "ITENTIAL_MCP_SERVER_DISABLE_ELICITATION",
-        "Disable the confirmation prompt on sensitive exports (security downgrade)",
-        default=defaults.ITENTIAL_MCP_SERVER_DISABLE_ELICITATION,
+    enable_elicitation: bool = _create_field_with_env(
+        "ITENTIAL_MCP_SERVER_ENABLE_ELICITATION",
+        "Ask the operator to confirm sensitive tool calls (opt-in)",
+        default=defaults.ITENTIAL_MCP_SERVER_ENABLE_ELICITATION,
         env_getter=env.getbool,
     )
 

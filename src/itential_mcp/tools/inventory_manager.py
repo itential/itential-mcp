@@ -8,7 +8,10 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from mcp.types import InputRequiredResult
+
 from itential_mcp.models import inventory_manager as models
+from itential_mcp.utilities.elicitation import Elicitable, require_confirmation
 from itential_mcp.utilities.tool import annotate
 
 
@@ -235,6 +238,10 @@ async def add_nodes_to_inventory(
     )
 
 
+_DELETE_INVENTORY_CONFIRM_MESSAGE = "Confirm to delete inventory '{name}'?"
+_DELETE_INVENTORY_REFUSAL_CONTEXT = "delete inventory"
+
+
 @annotate(
     read_only=False,
     destructive=True,
@@ -247,7 +254,7 @@ async def delete_inventory(
         str,
         Field(description="The name of the inventory to delete"),
     ],
-) -> models.DeleteInventoryResponse:
+) -> Elicitable[models.DeleteInventoryResponse]:
     """
     Delete an inventory from Itential Platform.
 
@@ -261,14 +268,26 @@ async def delete_inventory(
             to see available inventories.
 
     Returns:
-        DeleteInventoryResponse: Deletion result with the following fields:
+        DeleteInventoryResponse | InputRequiredResult: Deletion result with
+            the following fields:
             - status: Status of the delete operation
             - message: Short description of the status of the operation
 
     Raises:
+        AuthorizationException: If the operator declines the confirmation, or
+            the connected client cannot be asked for it
         NotFoundError: If the specified inventory name cannot be found
     """
     await ctx.debug("inside delete_inventory(...)")
+
+    outcome = await require_confirmation(
+        ctx,
+        message=_DELETE_INVENTORY_CONFIRM_MESSAGE.format(name=name),
+        refusal_context=_DELETE_INVENTORY_REFUSAL_CONTEXT,
+    )
+
+    if isinstance(outcome, InputRequiredResult):
+        return outcome
 
     client = ctx.request_context.lifespan_context.get("client")
 

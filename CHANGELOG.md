@@ -21,17 +21,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   input and output are intentionally omitted. (#440)
 - Python 3.15 is now a supported and tested runtime (CI matrix, tox,
   classifiers); the supported range is 3.11-3.15. (#445)
-- New `disable_elicitation` server option (`[server]` config key or
-  `ITENTIAL_MCP_SERVER_DISABLE_ELICITATION`, default false; no CLI flag). When
-  true, `export_gateway_configuration` returns exports that contain secrets or
-  user credentials without asking for confirmation. This is a deliberate
-  security downgrade for clients that cannot show a confirmation prompt, such
-  as Claude Desktop. (#446)
+- New opt-in `enable_elicitation` server option (`[server]` config key or
+  `ITENTIAL_MCP_SERVER_ENABLE_ELICITATION`, default false; no CLI flag).
+  Elicitation confirmations are off by default. When true,
+  `export_gateway_configuration` asks for operator confirmation before
+  returning exports that contain secrets or user credentials, and clients that
+  cannot show a confirmation prompt, such as Claude Desktop, are refused. (#446)
+- When `enable_elicitation` is on, `restart_adapter`, `stop_adapter`,
+  `restart_application`, `stop_application` and `delete_inventory` ask for
+  operator confirmation (naming the target) before acting, with the same
+  fail-closed handling and dual protocol era support. With the option off
+  (the default) they behave as before. Their return type is now
+  `<Response> | InputRequiredResult`; the published output schema is
+  unchanged.
 
 ### Changed
-- `export_gateway_configuration` now confirms exports that contain secrets or
-  user credentials on both protocol eras. Legacy (<=2025-11-25) clients are
-  prompted via elicitation as before. Modern (2026-07-28) clients receive an
+- `export_gateway_configuration` can now confirm exports that contain secrets
+  or user credentials on both protocol eras when `enable_elicitation` is on
+  (default off; with it off the export is returned without a prompt). Legacy
+  (<=2025-11-25) clients are prompted via elicitation as before. Modern (2026-07-28) clients receive an
   `InputRequiredResult` and retry with the answer; the document is released
   only on an explicit accept, and any other answer fails closed. The return
   type is now `ExportGatewayConfigurationResponse | InputRequiredResult`; the
@@ -48,8 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   elicitation capability (with form support) on that request. The marker the
   helper stores in the state only distinguishes confirmation from collection
   rounds and is not an integrity control. The prompt still depends on the
-  host showing it. The opt-out flag is documented for operators only and is no
-  longer part of the published tool description. (#446)
+  host showing it. The option is documented for operators only and is not
+  part of the published tool description. (#446)
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
   dependencies resolve to releases with prebuilt 3.15 wheels. (#445)

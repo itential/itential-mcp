@@ -14,9 +14,9 @@ class TestServerDefaults:
         """Test that server transport defaults to stdio."""
         assert defaults.ITENTIAL_MCP_SERVER_TRANSPORT == "stdio"
 
-    def test_server_disable_elicitation_default(self):
-        """Test that elicitation stays enabled (disable flag False) by default."""
-        assert defaults.ITENTIAL_MCP_SERVER_DISABLE_ELICITATION is False
+    def test_server_enable_elicitation_default(self):
+        """Test that elicitation confirmations are off by default (opt-in)."""
+        assert defaults.ITENTIAL_MCP_SERVER_ENABLE_ELICITATION is False
 
     def test_server_host_default(self):
         """Test that server host defaults to localhost."""

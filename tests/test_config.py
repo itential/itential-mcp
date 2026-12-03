@@ -785,8 +785,8 @@ _PRECEDENCE_CASES = [
     ),
     (
         "server",
-        "disable_elicitation",
-        "ITENTIAL_MCP_SERVER_DISABLE_ELICITATION",
+        "enable_elicitation",
+        "ITENTIAL_MCP_SERVER_ENABLE_ELICITATION",
         "false",
         "true",
         True,
