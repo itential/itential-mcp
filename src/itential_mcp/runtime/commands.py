@@ -4,7 +4,7 @@
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Coroutine, Sequence, Mapping, Tuple, Optional
 
 from . import runner
@@ -263,7 +263,7 @@ def _output_json(result: Any) -> None:
     data = {
         "success": result.success,
         "duration_ms": round(result.duration_ms, 2),
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "checks": [],
     }
 

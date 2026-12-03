@@ -1101,6 +1101,34 @@ class TestOutputJson:
         assert output["platform_version"] == "2024.1"
         assert output["authenticated_user"] == "admin"
 
+    def test_output_json_timestamp_is_utc_without_deprecation(self, capsys):
+        """Test the timestamp is a UTC ISO-8601 string ending in Z and that
+        producing it emits no DeprecationWarning (datetime.utcnow() is
+        deprecated)"""
+        from unittest.mock import Mock
+        import json
+        import re
+        import warnings
+
+        result = Mock()
+        result.success = True
+        result.duration_ms = 1.0
+        result.platform_version = None
+        result.authenticated_user = None
+        result.error = None
+        result.checks = []
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            commands._output_json(result)
+
+        output = json.loads(capsys.readouterr().out)
+
+        assert re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z",
+            output["timestamp"],
+        )
+
     def test_output_json_with_checks(self, capsys):
         """Test _output_json with check results"""
         from unittest.mock import Mock
