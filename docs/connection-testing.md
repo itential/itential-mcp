@@ -445,6 +445,7 @@ export ITENTIAL_MCP_PLATFORM_PORT=3000
 ## See Also
 
 - [Integration Guide](integration.md) - Setting up MCP client integration
-- [Configuration](configuration.md) - Complete configuration reference
-- [Authentication](authentication.md) - Authentication methods and setup
+- [Configuration](mcp.conf.example) - Complete configuration reference
+- [JWT Authentication](jwt-authentication.md) - JWT authentication setup
+- [OAuth Authentication](oauth-authentication.md) - OAuth authentication setup
 - [TLS Configuration](tls.md) - TLS/SSL setup and troubleshooting

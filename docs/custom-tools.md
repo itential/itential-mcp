@@ -8,6 +8,7 @@ This guide explains how to create custom tools for the Itential MCP server and l
 - [Tool Structure](#tool-structure)
 - [Output Schemas with Pydantic](#output-schemas-with-pydantic)
 - [Using Tags](#using-tags)
+- [Asking the Operator for Confirmation or Input](#asking-the-operator-for-confirmation-or-input)
 - [Loading Custom Tools](#loading-custom-tools)
 - [Examples](#examples)
 - [Best Practices](#best-practices)
@@ -253,6 +254,90 @@ async def admin_utility(ctx: Context) -> dict:
     # Tags: ["utility", "shared", "admin", "internal", "admin_utility"]
     return {"type": "admin"}
 ```
+
+## Asking the Operator for Confirmation or Input
+
+A tool that must not act without explicit operator approval, or that needs a value only the operator can supply, can use the elicitation helpers in `itential_mcp.utilities.elicitation`. They work on both MCP protocol eras the server supports, so the tool does not need to know which one the client is using.
+
+- `require_confirmation(ctx, *, message, key="confirm", title=None, description=None, refusal_context=None)` is a yes/no gate. It returns `None` when the tool may proceed, or an `InputRequiredResult` that the tool must return unchanged.
+- `collect_input(ctx, *, message, schema, required=None, key="input", refusal_context=None)` gathers validated values. It returns a `CollectedInput` (read the values from `.values`) or an `InputRequiredResult` that the tool must return unchanged. `schema` maps field names to simple form-field property maps.
+- `Elicitable[Model]` is the return annotation for a tool that may hand a round back to the client. It is `Model | InputRequiredResult`, and FastMCP still generates the output schema from `Model`.
+
+```python
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastmcp import Context
+from mcp.types import InputRequiredResult
+from pydantic import BaseModel, Field
+
+from itential_mcp.utilities.elicitation import Elicitable, require_confirmation
+
+__tags__ = ("example",)
+
+
+class DeleteReportResponse(BaseModel):
+    """Result of a report deletion."""
+
+    deleted: str = Field(description="The name of the deleted report")
+
+
+async def delete_report(
+    ctx: Annotated[Context, Field(description="The FastMCP Context object")],
+    name: Annotated[str, Field(description="The report to delete")],
+) -> Elicitable[DeleteReportResponse]:
+    """Delete a report after the operator confirms.
+
+    Args:
+        ctx (Context): The FastMCP Context object
+        name (str): The report to delete
+
+    Returns:
+        DeleteReportResponse | InputRequiredResult: The deletion result, or
+            (2026-07-28 clients only) a request for confirmation to retry
+
+    Raises:
+        AuthorizationException: If the operator declines, or the client
+            cannot show a confirmation prompt
+    """
+    outcome = await require_confirmation(
+        ctx,
+        message=f"Delete report {name!r}? This cannot be undone.",
+        refusal_context="report deletion requires confirmation",
+    )
+
+    if isinstance(outcome, InputRequiredResult):
+        return outcome
+
+    # Confirmed: do the real work here
+    return DeleteReportResponse(deleted=name)
+```
+
+`collect_input` follows the same shape:
+
+```python
+collected = await collect_input(
+    ctx,
+    message="What should the report be renamed to?",
+    schema={"new_name": {"type": "string", "title": "New name"}},
+    required=["new_name"],
+)
+
+if isinstance(collected, InputRequiredResult):
+    return collected
+
+new_name = collected.values["new_name"]
+```
+
+Things to keep in mind:
+
+- Each tool owns its own policy and copy. The helpers do not decide which calls need confirmation (the built-in `export_gateway_configuration` tool only asks when its export contains secrets or user credentials); your tool decides when to call them and what the prompt says.
+- Anything other than an explicit, valid accept is refused, and a client that did not declare elicitation support is refused rather than skipped.
+- On the 2026-07-28 era the retry is protected by FastMCP's sealed request-state boundary, which uses a per-process key by default. Multi-replica deployments would need a shared request-state key, which this project does not yet make configurable.
+- The prompt depends on the host actually showing it. Neither mechanism proves a human saw it.
+- Operators can set `disable_elicitation` (`ITENTIAL_MCP_SERVER_DISABLE_ELICITATION`, off by default) to skip confirmations. This is a security downgrade, applies to `require_confirmation` only, and never skips `collect_input`. See [mcp.conf.example](mcp.conf.example).
+- For a complete working reference, see `export_gateway_configuration` in `src/itential_mcp/tools/gateway_manager.py`.
 
 ## Loading Custom Tools
 
