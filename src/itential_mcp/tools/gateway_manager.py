@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from mcp.types import InputRequiredResult
 
 from itential_mcp.utilities import json as jsonutils
@@ -42,7 +44,7 @@ async def get_services(
     Raises:
         Exception: If there is an error retrieving services from Gateway Manager
     """
-    await ctx.debug("inside get_services(...)")
+    logging.debug("inside get_services(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -85,7 +87,7 @@ async def get_gateways(
     Raises:
         Exception: If there is an error retrieving gateways from Gateway Manager
     """
-    await ctx.debug("inside get_gateways(...)")
+    logging.debug("inside get_gateways(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -160,7 +162,7 @@ async def run_service(
     Raises:
         Exception: If there is an error running the service on Gateway Manager
     """
-    await ctx.debug("inside run_service(...)")
+    logging.debug("inside run_service(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -273,7 +275,7 @@ async def export_gateway_configuration(
         Exception: If there is an error exporting the configuration from
             Gateway Manager
     """
-    await ctx.debug("inside export_gateway_configuration(...)")
+    logging.debug("inside export_gateway_configuration(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -411,7 +413,7 @@ async def import_gateway_configuration(
         Exception: If there is an error importing the configuration into
             Gateway Manager
     """
-    await ctx.debug("inside import_gateway_configuration(...)")
+    logging.debug("inside import_gateway_configuration(...)")
 
     if validate and check:
         raise exceptions.ValidationException(

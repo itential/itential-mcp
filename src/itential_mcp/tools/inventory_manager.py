@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from mcp.types import InputRequiredResult
 
 from itential_mcp.models import inventory_manager as models
@@ -43,7 +45,7 @@ async def get_inventories(
     Raises:
         Exception: If there is an error retrieving inventories from the platform
     """
-    await ctx.debug("inside get_inventories(...)")
+    logging.debug("inside get_inventories(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -92,7 +94,7 @@ async def describe_inventory(
     Raises:
         NotFoundError: If the specified inventory name cannot be found
     """
-    await ctx.debug("inside describe_inventory(...)")
+    logging.debug("inside describe_inventory(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -159,7 +161,7 @@ async def create_inventory(
     Raises:
         ValueError: If an inventory with the same name already exists
     """
-    await ctx.debug("inside create_inventory(...)")
+    logging.debug("inside create_inventory(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -226,7 +228,7 @@ async def add_nodes_to_inventory(
         NotFoundError: If the specified inventory name cannot be found
         Exception: If there is an error adding nodes to the inventory
     """
-    await ctx.debug("inside add_nodes_to_inventory(...)")
+    logging.debug("inside add_nodes_to_inventory(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -278,7 +280,7 @@ async def delete_inventory(
             the connected client cannot be asked for it
         NotFoundError: If the specified inventory name cannot be found
     """
-    await ctx.debug("inside delete_inventory(...)")
+    logging.debug("inside delete_inventory(...)")
 
     outcome = await require_confirmation(
         ctx,

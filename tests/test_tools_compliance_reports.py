@@ -107,17 +107,6 @@ class TestDescribeComplianceReportTool:
         assert len(result.result["devices"]) == 2
         assert result.result["summary"]["nonCompliant"] == 1
 
-    @pytest.mark.asyncio
-    async def test_describe_compliance_report_logs_entry(self):
-        """describe_compliance_report must log entry via ctx.debug."""
-        self.mock_cm_service.describe_compliance_report.return_value = {"id": "x"}
-
-        await describe_compliance_report(self.mock_context, report_id="x")
-
-        self.mock_context.debug.assert_called_once_with(
-            "inside describe_compliance_report(...)"
-        )
-
 
 class TestGetComplianceReportsByBatchTool:
     """Tests for get_compliance_reports_by_batch."""
@@ -207,17 +196,6 @@ class TestGetComplianceReportsByBatchTool:
         assert result.reports[1].deviceName == "router2"
         assert result.reports[1].totals.errors == 0
         assert result.reports[1].totals.passes == 15
-
-    @pytest.mark.asyncio
-    async def test_get_compliance_reports_by_batch_logs_entry(self):
-        """get_compliance_reports_by_batch must log entry via ctx.debug."""
-        self.mock_cm_service.get_compliance_reports_by_batch.return_value = []
-
-        await get_compliance_reports_by_batch(self.mock_context, batch_id="batch-1")
-
-        self.mock_context.debug.assert_called_once_with(
-            "inside get_compliance_reports_by_batch(...)"
-        )
 
     def test_get_compliance_reports_by_batch_annotation_classification(self):
         """get_compliance_reports_by_batch must be annotated read-only, non-destructive.

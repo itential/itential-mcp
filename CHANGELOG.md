@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fastmcp-slim 4.1.5 -> 4.2.6, py-key-value-aio 0.4.4 -> 0.5.0,
   uncalled-for 0.4.1 -> 0.6.4, aiofile 3.9.0 -> 3.12.3, caio 0.9.25 ->
   0.12.10. authlib 1.9.1 is no longer installed (fastmcp dropped it).
+- Tools no longer send per-call debug notifications (`ctx.debug`) to MCP
+  clients. The same diagnostics are still written as server-side DEBUG logs,
+  now through the repo logger (sensitive-data redaction, honors
+  `ITENTIAL_MCP_SERVER_LOG_LEVEL`). This also stops triggering FastMCP's
+  logging-capability `MCPDeprecationWarning` (SEP-2577) in the server log.
 
 ### Fixed
 - Tool failures now reach clients as MCP tool-execution errors (an `isError`

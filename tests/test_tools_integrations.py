@@ -61,7 +61,6 @@ class TestGetIntegrationModels:
         result = await integrations.get_integration_models(mock_context)
 
         # Verify context.info was called
-        mock_context.debug.assert_called_once_with("inside get_integration_models(...)")
 
         # Verify client was retrieved and method called
         mock_context.request_context.lifespan_context.get.assert_called_once_with(
@@ -240,9 +239,6 @@ class TestCreateIntegrationModel:
             )
 
             # Verify context.info was called
-            mock_context.debug.assert_called_once_with(
-                "inside create_integration_model(...)"
-            )
 
             # Verify get_integration_models was called to check for duplicates
             mock_get.assert_called_once_with(mock_context)
@@ -718,7 +714,6 @@ class TestGetIntegrations:
         result = await integrations.get_integrations(mock_context, model=None)
 
         # Verify context.info was called
-        mock_context.debug.assert_called_once_with("inside get_integrations(...)")
 
         # Verify client was retrieved and method called
         mock_context.request_context.lifespan_context.get.assert_called_once_with(
@@ -780,7 +775,6 @@ class TestGetIntegrations:
         result = await integrations.get_integrations(mock_context, model="cisco-ios")
 
         # Verify context.info was called
-        mock_context.debug.assert_called_once_with("inside get_integrations(...)")
 
         # Verify client was retrieved and method called with model filter
         mock_context.request_context.lifespan_context.get.assert_called_once_with(

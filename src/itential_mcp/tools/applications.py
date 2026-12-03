@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from mcp.types import InputRequiredResult
 
 from itential_mcp.models import applications as models
@@ -35,7 +37,7 @@ async def get_applications(
     Raises:
         Exception: If there is an error retrieving applications from the platform
     """
-    await ctx.debug("inside get_applications(...)")
+    logging.debug("inside get_applications(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -97,7 +99,7 @@ async def start_application(
         - Application name is case-sensitive
         - Function polls application state every second until timeout
     """
-    await ctx.debug("inside start_application(...)")
+    logging.debug("inside start_application(...)")
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.applications.start_application(name, timeout)
     return models.StartApplicationResponse(name=data["id"], state=data["state"])
@@ -147,7 +149,7 @@ async def stop_application(
         - Application name is case-sensitive
         - Function polls application state every second until timeout
     """
-    await ctx.debug("inside stop_application(...)")
+    logging.debug("inside stop_application(...)")
 
     outcome = await require_confirmation(
         ctx,
@@ -208,7 +210,7 @@ async def restart_application(
         - For STOPPED applications, use `start_application` instead
         - Function polls application state every second until timeout
     """
-    await ctx.debug("inside restart_application(...)")
+    logging.debug("inside restart_application(...)")
 
     outcome = await require_confirmation(
         ctx,

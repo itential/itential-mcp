@@ -12,6 +12,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.core import exceptions
 from itential_mcp.utilities import manual_tasks
 from itential_mcp.utilities.tool import annotate
@@ -93,7 +95,7 @@ async def describe_manual_task(
         - Form views (RenderJsonSchema, viewTemplateResults) report
           completion_supported False.
     """
-    await ctx.debug("inside describe_manual_task(...)")
+    logging.debug("inside describe_manual_task(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -314,7 +316,7 @@ async def complete_manual_task(
         - Enabled by default. To disable it, add complete_manual_task to
           exclude_tags, or whitelist other tools with include_tags.
     """
-    await ctx.debug("inside complete_manual_task(...)")
+    logging.debug("inside complete_manual_task(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 

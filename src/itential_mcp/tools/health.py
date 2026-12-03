@@ -9,6 +9,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.models.health import HealthResponse
 from itential_mcp.utilities.tool import annotate
 
@@ -49,7 +51,7 @@ async def get_health(
         Exception: If there is an error retrieving health information from
             any platform component
     """
-    await ctx.debug("inside get_health(...)")
+    logging.debug("inside get_health(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 

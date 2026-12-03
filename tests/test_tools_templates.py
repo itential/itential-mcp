@@ -89,7 +89,6 @@ class TestAutomationStudioTemplates:
         )
 
         # Verify context logging was called
-        mock_context.debug.assert_called_once_with("inside get_templates(...)")
 
         # Verify response structure and data
         assert isinstance(result, GetTemplatesResponse)
@@ -508,7 +507,6 @@ class TestDescribeTemplate:
         )
 
         # Verify context logging was called
-        mock_context.debug.assert_called_once_with("inside get_templates(...)")
 
         # Verify response structure and data
         assert isinstance(result, DescribeTemplateResponse)
@@ -670,7 +668,6 @@ class TestCreateTemplate:
         )
 
         # Verify context logging was called
-        mock_context.debug.assert_called_once_with("inside create_template(...)")
 
         # Verify response structure and data
         assert isinstance(result, DescribeTemplateResponse)
@@ -844,7 +841,6 @@ class TestUpdateTemplate:
         )
 
         # Verify context logging was called
-        mock_context.debug.assert_called_once_with("inside update_template(...)")
 
         # Verify response structure and data
         assert isinstance(result, DescribeTemplateResponse)

@@ -12,6 +12,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.utilities import time as timeutils
 from itential_mcp.core import exceptions
 from itential_mcp.utilities import json as jsonutils
@@ -155,7 +157,7 @@ async def get_workflows(
         - Agent and other non-workflow automations are excluded; see `get_agents`
           and `get_automations`
     """
-    await ctx.debug("inside get_workflows(...)")
+    logging.debug("inside get_workflows(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -212,7 +214,7 @@ async def get_agents(
         - Use route_name with trigger_automation to trigger an agent that has an endpoint
         - Agents without a route_name must be exposed first via expose_agent
     """
-    await ctx.debug("inside get_agents(...)")
+    logging.debug("inside get_agents(...)")
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.operations_manager.get_agents()
 
@@ -266,7 +268,7 @@ async def get_automations(
     Notes:
         - Use trigger_automation with route_name to execute an automation
     """
-    await ctx.debug("inside get_automations(...)")
+    logging.debug("inside get_automations(...)")
     client = ctx.request_context.lifespan_context.get("client")
     data = await client.operations_manager.get_automations()
 
@@ -344,7 +346,7 @@ async def trigger_automation(
           describe_session lists the task and describe_manual_task gives the detail
         - Use expose_workflow first if the automation has no route_name
     """
-    await ctx.debug("inside trigger_automation(...)")
+    logging.debug("inside trigger_automation(...)")
     client = ctx.request_context.lifespan_context.get("client")
 
     if isinstance(data, str):
@@ -475,7 +477,7 @@ async def get_jobs(
             - name: Job name
             - status: Current job status (error, complete, running, cancelled, incomplete, paused)
     """
-    await ctx.debug("running get_jobs(...)")
+    logging.debug("running get_jobs(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -540,7 +542,7 @@ async def describe_job(
         - The platform runs all MCP operations as the MCP service account or
           OAuth client, with no per-user authorization.
     """
-    await ctx.debug("inside describe_job(...)")
+    logging.debug("inside describe_job(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -645,7 +647,7 @@ async def expose_workflow(
         Exception: If there is an error retrieving workflow information or
             creating the automation.
     """
-    await ctx.debug("inside expose_workflow(...)")
+    logging.debug("inside expose_workflow(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -749,7 +751,7 @@ async def expose_agent(
         exceptions.ConfigurationException: If the endpoint trigger cannot be created.
         Exception: If the automation cannot be created.
     """
-    await ctx.debug("inside expose_agent(...)")
+    logging.debug("inside expose_agent(...)")
     client = ctx.request_context.lifespan_context.get("client")
 
     res = await client.operations_manager.create_automation(

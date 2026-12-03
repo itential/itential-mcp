@@ -10,6 +10,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.models import workflow_engine as models
 from itential_mcp.utilities.tool import annotate
 
@@ -56,7 +58,7 @@ async def _get_job_metrics(
     Raises:
         Exception: If there is an error retrieving job metrics from the platform
     """
-    await ctx.debug("inside _get_job_metrics(...)")
+    logging.debug("inside _get_job_metrics(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
     items, total = await client.workflow_engine.get_job_metrics(
@@ -233,7 +235,7 @@ async def _get_task_metrics(
     Raises:
         Exception: If there is an error retrieving task metrics from the platform
     """
-    await ctx.debug("inside get_task_metrics(...)")
+    logging.debug("inside get_task_metrics(...)")
     client = ctx.request_context.lifespan_context.get("client")
     items, total = await client.workflow_engine.get_task_metrics(
         params=params, limit=limit, skip=skip

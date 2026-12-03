@@ -6,6 +6,8 @@ from typing import Annotated
 from pydantic import Field
 
 from fastmcp import Context
+
+from itential_mcp.core import logging
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
 from itential_mcp.models import command_templates as models
@@ -39,7 +41,7 @@ async def get_command_templates(
     Raises:
         Exception: If there is an error retrieving command templates from the platform
     """
-    await ctx.debug("inside get_command_templates(...)")
+    logging.debug("inside get_command_templates(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -89,7 +91,7 @@ async def describe_command_template(
     Raises:
         Exception: If there is an error retrieving the command template or template is not found
     """
-    await ctx.debug("inside describe_command_template(...)")
+    logging.debug("inside describe_command_template(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -140,7 +142,7 @@ async def run_command_template(
     Raises:
         Exception: If there is an error running the command template or template is not found
     """
-    await ctx.debug("inside run_command_templates(...)")
+    logging.debug("inside run_command_templates(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -204,7 +206,7 @@ async def run_command(
     Raises:
         Exception: If there is an error running the command on the devices
     """
-    await ctx.debug("inside run_command(...)")
+    logging.debug("inside run_command(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -352,7 +354,7 @@ async def create_command_template(
             }
         ]
     """
-    await ctx.debug("inside create_command_template(...)")
+    logging.debug("inside create_command_template(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -502,7 +504,7 @@ async def update_command_template(
             }
         ]
     """
-    await ctx.debug("inside update_command_template(...)")
+    logging.debug("inside update_command_template(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 

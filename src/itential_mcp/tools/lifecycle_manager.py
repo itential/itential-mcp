@@ -10,6 +10,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.core import exceptions
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
@@ -38,7 +40,7 @@ async def get_resources(
             - name: Resource model name
             - description: Resource model description
     """
-    await ctx.debug("inside get_resources(...)")
+    logging.debug("inside get_resources(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -101,7 +103,7 @@ async def create_resource(
         - Metadata fields like $schema, title should be passed as separate parameters
         - Resource models enable structured lifecycle management of network services
     """
-    await ctx.debug("inside create_resource(...)")
+    logging.debug("inside create_resource(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -149,7 +151,7 @@ async def describe_resource(
             - type: The type of action (CREATE, UPDATE, DELETE)
             - input_schema: The input schema required to execute the action
     """
-    await ctx.debug("inside describe_resource(...)")
+    logging.debug("inside describe_resource(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -230,7 +232,7 @@ async def get_instances(
             - instance_data: Data object associated with this instance
             - last_action: Last lifecycle action performed on the instance
     """
-    await ctx.debug("inside get_instances(...)")
+    logging.debug("inside get_instances(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -293,7 +295,7 @@ async def describe_instance(
     Raises:
         NotFoundError: If the named instance cannot be found on the server
     """
-    await ctx.debug("inside describe_instance(...)")
+    logging.debug("inside describe_instance(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -367,7 +369,7 @@ async def run_action(
             the server
         ClientException: If the server rejects the action request
     """
-    await ctx.debug("inside run_action(...)")
+    logging.debug("inside run_action(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 
@@ -452,7 +454,7 @@ async def get_action_executions(
         # Get executions for both resource and instance
         get_action_executions(ctx, resource_name="MyResource", instance_name="prod")
     """
-    await ctx.debug("inside get_action_executions(...)")
+    logging.debug("inside get_action_executions(...)")
 
     client = ctx.request_context.lifespan_context.get("client")
 

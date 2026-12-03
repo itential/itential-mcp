@@ -8,6 +8,8 @@ from pydantic import Field
 
 from fastmcp import Context
 
+from itential_mcp.core import logging
+
 from itential_mcp.utilities import json as jsonutils
 from itential_mcp.utilities.tool import annotate
 from itential_mcp.models import configuration_manager as models
@@ -51,7 +53,7 @@ async def render_template(
     Raises:
         Exception: If there is an error rendering the template
     """
-    await ctx.debug("inside render_template()")
+    logging.debug("inside render_template()")
     client = ctx.request_context.lifespan_context.get("client")
 
     # Parse variables if it's a JSON string
