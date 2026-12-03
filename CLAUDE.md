@@ -326,15 +326,13 @@ Config example: `docs/mcp.conf.example`
 
 ### Active Tech Debt (ranked by impact)
 
-1. **`core/errors.py` is dead code** — this module contains simple error message functions and is imported only by `tests/test_errors.py`. It has zero production usage. Safe to delete, but exists in test assertions that would need updating.
+1. **No retry logic** — transient failures (network hiccups, platform restarts) propagate directly to the caller. No exponential backoff anywhere. For production deployments with unreliable networks this matters.
 
-2. **No retry logic** — transient failures (network hiccups, platform restarts) propagate directly to the caller. No exponential backoff anywhere. For production deployments with unreliable networks this matters.
+2. **Connection pooling opacity** — pooling is fully delegated to ipsdk. There's no visibility into pool state, no metrics, no configuration for pool size. This is a blackbox.
 
-3. **Connection pooling opacity** — pooling is fully delegated to ipsdk. There's no visibility into pool state, no metrics, no configuration for pool size. This is a blackbox.
+3. **Limited logging configuration** — log level is global. No per-module log levels. `ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG` makes everything verbose.
 
-4. **Limited logging configuration** — log level is global. No per-module log levels. `ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG` makes everything verbose.
-
-5. **Service plugin implicit contract** — plugins must have a `Service` class with a `name` attribute, but this is undocumented at the call site. Failed plugin loads are logged at DEBUG and silently skipped, which can cause confusing "method not found" errors at runtime.
+4. **Service plugin implicit contract** — plugins must have a `Service` class with a `name` attribute, but this is undocumented at the call site. Failed plugin loads are logged at DEBUG and silently skipped, which can cause confusing "method not found" errors at runtime.
 
 ### Areas in Flux
 
@@ -344,7 +342,6 @@ Config example: `docs/mcp.conf.example`
 ### Testing Gaps
 
 - ~98% line coverage (CI enforces a 95% floor), but integration tests are limited — most tests mock the platform client. Real platform connectivity is only tested via the `itential-mcp test` command.
-- `core/errors.py` is only tested in isolation with no production callers — these tests provide false coverage confidence for a dead module.
 
 ---
 
