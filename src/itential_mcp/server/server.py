@@ -6,6 +6,7 @@ import sys
 import inspect
 import pathlib
 import asyncio
+import ipaddress
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -85,6 +86,58 @@ async def lifespan(mcp: FastMCP) -> AsyncGenerator[dict[str | Any], None]:
                     pass
 
 
+def _parse_csv(value: str | None) -> list[str] | None:
+    """Parse a comma separated string into a list of trimmed items.
+
+    Args:
+        value: Comma separated string, or None.
+
+    Returns:
+        List of non-empty trimmed items, or None when value is empty.
+
+    Raises:
+        None.
+    """
+    if not value:
+        return None
+    return [item.strip() for item in value.split(",") if item.strip()] or None
+
+
+def _protection_mode(value: str) -> bool | str:
+    """Convert the configured protection mode to the FastMCP value.
+
+    Args:
+        value: One of ``auto``, ``true`` or ``false``.
+
+    Returns:
+        ``"auto"``, ``True`` or ``False``.
+
+    Raises:
+        None.
+    """
+    return {"true": True, "false": False}.get(value, "auto")
+
+
+def _is_loopback(host: str) -> bool:
+    """Return True when host is a loopback name or address.
+
+    Args:
+        host: Bind host.
+
+    Returns:
+        True for localhost and loopback IP addresses.
+
+    Raises:
+        None.
+    """
+    if host.strip("[]").lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
 class Server:
     def __init__(self, cfg: config.Config):
         self.config = cfg
@@ -146,12 +199,6 @@ class Server:
                 f"OAuth providers require the http transport."
             )
 
-        # Helper to parse comma separated tags
-        def parse_tags(tags: str | None) -> list[str] | None:
-            if not tags:
-                return None
-            return [t.strip() for t in tags.split(",") if t.strip()]
-
         # Install the OpenTelemetry tracer provider (opt-in; no-op when
         # disabled). It must run before FastMCP is constructed so FastMCP's
         # native spans use it and telemetry_mode is set first.
@@ -167,8 +214,8 @@ class Server:
         )
 
         # Apply tag filtering after server creation (FastMCP enable()/disable() API)
-        include_tags = parse_tags(self.config.server.include_tags)
-        exclude_tags = parse_tags(self.config.server.exclude_tags)
+        include_tags = _parse_csv(self.config.server.include_tags)
+        exclude_tags = _parse_csv(self.config.server.exclude_tags)
 
         if include_tags:
             self.mcp.enable(tags=set(include_tags), only=True)
@@ -320,7 +367,32 @@ class Server:
 
         # Continue with normal startup
         if self.config.server.transport == "http":
-            app = self.mcp.http_app(path=self.config.server.path)
+            server_cfg = self.config.server
+            allowed_hosts = _parse_csv(server_cfg.allowed_hosts)
+            allowed_origins = _parse_csv(server_cfg.allowed_origins)
+
+            if (
+                server_cfg.host_origin_protection == "auto"
+                and not allowed_hosts
+                and not allowed_origins
+                and not _is_loopback(server_cfg.host)
+            ):
+                logging.warning(
+                    "Host/Origin validation is not active for connections that "
+                    "arrive on non-loopback addresses "
+                    "(host_origin_protection=auto, no allowed_hosts/"
+                    "allowed_origins configured); set allowed_hosts/"
+                    "allowed_origins to enable it."
+                )
+
+            app = self.mcp.http_app(
+                path=server_cfg.path,
+                host_origin_protection=_protection_mode(
+                    server_cfg.host_origin_protection
+                ),
+                allowed_hosts=allowed_hosts,
+                allowed_origins=allowed_origins,
+            )
 
             uvicorn_config = uvicorn.Config(
                 app=app,

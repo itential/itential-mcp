@@ -30,6 +30,11 @@ ITENTIAL_MCP_SERVER_PATH = "/mcp"  # URI path for HTTP-based transports
 ITENTIAL_MCP_SERVER_LOG_LEVEL = "NONE"  # Logging verbosity level
 ITENTIAL_MCP_SERVER_INCLUDE_TAGS = None  # Tool tags to include (None = include all)
 ITENTIAL_MCP_SERVER_EXCLUDE_TAGS = "experimental,beta"  # Tool tags to exclude
+ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION = (
+    "auto"  # HTTP Host/Origin validation: auto, true, or false
+)
+ITENTIAL_MCP_SERVER_ALLOWED_HOSTS = None  # Extra Host header values to accept
+ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS = None  # Origin header values to accept
 ITENTIAL_MCP_SERVER_TOOLS_PATH = None  # Custom path to load additional tools from
 ITENTIAL_MCP_SERVER_KEEPALIVE_INTERVAL = (
     300  # Keepalive interval in seconds (0 = disabled)

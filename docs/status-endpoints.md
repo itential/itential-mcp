@@ -32,6 +32,15 @@ The status endpoints are exclusively available when the MCP server is configured
 
 The HTTP-based requirement enables integration with standard monitoring tools, load balancers, and orchestration platforms that expect HTTP health check endpoints.
 
+### Host header validation and probes
+
+The status endpoints sit behind the HTTP transport's Host/Origin validation.
+When `allowed_hosts` is set, Host validation is active on every bind address,
+so a probe whose `Host` header (by default the pod IP) is not allowed receives
+HTTP 421 and the pod is marked unhealthy. Either add the probe's Host value to
+`allowed_hosts`, use `*`, or set an allowed `Host` through the probe's
+`httpHeaders`. See [deployment.md](deployment.md#host-and-origin-validation).
+
 ## Endpoints
 
 ### GET /status/healthz

@@ -85,6 +85,13 @@ def server_to_dict(server_config: ServerConfig) -> dict[str, Any]:
         "exclude_tags": _split_comma_separated(server_config.exclude_tags)
         if server_config.exclude_tags
         else None,
+        "host_origin_protection": server_config.host_origin_protection,
+        "allowed_hosts": _split_comma_separated(server_config.allowed_hosts)
+        if server_config.allowed_hosts
+        else None,
+        "allowed_origins": _split_comma_separated(server_config.allowed_origins)
+        if server_config.allowed_origins
+        else None,
     }
 
 

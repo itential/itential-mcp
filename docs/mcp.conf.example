@@ -97,6 +97,39 @@
 #
 # exclude_tags = experimental, beta
 
+# Controls Host and Origin header validation on the HTTP transport, which
+# protects against DNS rebinding and cross-origin requests from browsers.
+# Valid values are auto, true and false.  With auto (the default) Host is
+# validated when the server binds to a loopback address, and Origin is
+# validated when the bind host or the request Host is loopback.  With true both
+# are always validated.  With false nothing is validated.  Requests that carry
+# no Origin header (non-browser MCP clients) are never rejected for Origin.
+# Rejected Host headers receive HTTP 421; rejected Origin headers receive 403.
+#
+# Default value: auto
+# Environment variable: ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION
+#
+# host_origin_protection = auto
+
+# Comma separated list of additional Host header values the HTTP transport
+# accepts (for example the public name of a reverse proxy).  Entries may use
+# the * wildcard.  Setting this turns Host validation on for every bind
+# address, so health probes that send a pod IP as the Host header must also be
+# listed (see docs/deployment.md).
+#
+# Default value: null
+# Environment variable: ITENTIAL_MCP_SERVER_ALLOWED_HOSTS
+#
+# allowed_hosts = mcp.example.com
+
+# Comma separated list of Origin header values (scheme://host[:port]) the HTTP
+# transport accepts from browsers.  Entries may use the * wildcard.
+#
+# Default value: null
+# Environment variable: ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS
+#
+# allowed_origins = https://app.example.com
+
 # Enables operator confirmation (MCP elicitation) for sensitive tool calls.
 # When true, export_gateway_configuration asks for confirmation before
 # returning exports that contain secrets or user credentials, and
