@@ -42,6 +42,18 @@ classifiers = [
 name = "Itential"
 email = "opensource@itential.com"
 
+[project.optional-dependencies]
+# OpenTelemetry tracing export (see docs/observability.md). Opt-in: the
+# server only needs the API (already pulled in by fastmcp) when tracing is off.
+otel = [
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+]
+otel-grpc = [
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.45.2",
+]
+
 [project.urls]
 Homepage = "https://itential.com"
 Repository = "https://github.com/itential/itential-mcp"
@@ -84,7 +96,9 @@ dev = [
     "build",
     "bandit[toml]>=1.7.0",
     "tox>=4.0",
-    "tox-uv>=1.0.0"
+    "tox-uv>=1.0.0",
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
 ]
 
 [tool.pytest.ini_options]

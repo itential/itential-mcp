@@ -932,9 +932,10 @@ class TestServerClass:
         mock_config.server.transport = "stdio"
         mock_config.server.tools_path = None
         # Mock auth as a correct dataclass instance
-        from itential_mcp.config.models import AuthConfig
+        from itential_mcp.config.models import AuthConfig, TelemetryConfig
 
         mock_config.auth = AuthConfig(type="none")
+        mock_config.telemetry = TelemetryConfig(enabled=False)
         mock_config.tools = []
         mock_auth_builder.return_value = None
 

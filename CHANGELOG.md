@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Opt-in OpenTelemetry tracing using FastMCP's native spans. A new
+  `[telemetry]` config section (`ITENTIAL_MCP_TELEMETRY_*` environment
+  variables) exports MCP request spans, including `gen_ai.tool.name`, to an
+  OTLP collector over HTTP or gRPC. It is off by default, adds no behavior
+  change when off, and standard `OTEL_*` variables are honored for any option
+  left unset. Requires the new `itential-mcp[otel]` (or `otel-grpc`) extra. See
+  `docs/observability.md`. Exit-time flushing is bounded by the new
+  `shutdown_timeout` option (default 5 seconds). Arguments and results of
+  successful calls are not exported, but failed calls export exception text and
+  stack traces, which can include Platform URLs, response bodies and local
+  paths; see the privacy section of `docs/observability.md`.
+
 ### Fixed
 - The container and release workflows now only publish the `:latest` image tag
   and mark the GitHub release as Latest when the pushed tag is the highest

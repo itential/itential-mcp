@@ -380,6 +380,117 @@
 # timeout = 30
 
 
+# Telemetry Configuration
+# ========================
+#
+[telemetry]
+
+# OpenTelemetry tracing.  FastMCP emits native spans for every MCP request
+# (tools/call, tools/list, ...).  This section turns on exporting them to an
+# OTLP collector so operators can see tool usage.  Tracing is off by default
+# and requires the optional "otel" extra (see docs/observability.md).
+#
+# Every option can be set here or with the ITENTIAL_MCP_TELEMETRY_* variable
+# shown.  Options left unset fall back to the standard OTEL_* environment
+# variables; see docs/observability.md.  There are no command line options.
+
+# Enables trace export.  When false nothing is imported or configured and
+# the server behaves exactly as if this section did not exist.
+#
+# Default value: false
+# Environment variable: ITENTIAL_MCP_TELEMETRY_ENABLED
+#
+# enabled = false
+
+# FastMCP telemetry mode applied when telemetry is enabled.  One of: native
+# (FastMCP creates spans), propagation_only (trace context is propagated but
+# no spans are created), off (no spans, no propagation).
+#
+# Default value: native
+# Environment variable: ITENTIAL_MCP_TELEMETRY_MODE
+#
+# mode = native
+
+# OTLP collector endpoint.  For http/protobuf give the base URL and
+# /v1/traces is appended (http://localhost:4318); for grpc give host:port or
+# a URL.  When unset, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT or
+# OTEL_EXPORTER_OTLP_ENDPOINT is used, then the OpenTelemetry default.
+#
+# Default value: null
+# Environment variable: ITENTIAL_MCP_TELEMETRY_ENDPOINT
+#
+# endpoint = http://localhost:4318
+
+# OTLP protocol: http/protobuf or grpc.  When unset, OTEL_EXPORTER_OTLP_TRACES_PROTOCOL
+# or OTEL_EXPORTER_OTLP_PROTOCOL is used, then http/protobuf.
+#
+# Default value: null (http/protobuf)
+# Environment variable: ITENTIAL_MCP_TELEMETRY_PROTOCOL
+#
+# protocol = http/protobuf
+
+# Headers sent with every export request, as comma separated key=value pairs
+# (values may be percent-encoded).  This usually carries a collector API key,
+# so treat it as a secret: it is never logged and is hidden from the config
+# repr, but prefer the environment variable over this file.  When unset,
+# OTEL_EXPORTER_OTLP_TRACES_HEADERS or OTEL_EXPORTER_OTLP_HEADERS is used.
+#
+# Default value: null
+# Environment variable: ITENTIAL_MCP_TELEMETRY_HEADERS
+#
+# headers = x-collector-key=<your-key>
+
+# The service.name resource attribute.  When unset, OTEL_SERVICE_NAME is
+# used, then itential-mcp.
+#
+# Default value: null (itential-mcp)
+# Environment variable: ITENTIAL_MCP_TELEMETRY_SERVICE_NAME
+#
+# service_name = itential-mcp
+
+# Fraction of new traces to record, from 0.0 to 1.0.  Traces that continue a
+# sampled parent are always recorded.  When unset, OTEL_TRACES_SAMPLER_ARG is
+# used, then 1.0.
+#
+# Default value: null (1.0)
+# Environment variable: ITENTIAL_MCP_TELEMETRY_SAMPLING_RATIO
+#
+# sampling_ratio = 1.0
+
+# Extra resource attributes as comma separated key=value pairs.  These are
+# merged with OTEL_RESOURCE_ATTRIBUTES; values set here win.
+#
+# Default value: null
+# Environment variable: ITENTIAL_MCP_TELEMETRY_RESOURCE_ATTRIBUTES
+#
+# resource_attributes = deployment.environment=prod,team=network
+
+# Connect to a gRPC collector without TLS.  Ignored for http/protobuf, where
+# the endpoint scheme (http or https) decides.
+#
+# Default value: false
+# Environment variable: ITENTIAL_MCP_TELEMETRY_INSECURE
+#
+# insecure = false
+
+# Path to a CA certificate bundle used to verify the collector's TLS
+# certificate.
+#
+# Default value: null
+# Environment variable: ITENTIAL_MCP_TELEMETRY_CERTIFICATE_FILE
+#
+# certificate_file = /etc/ssl/certs/collector-ca.pem
+
+# Maximum seconds to spend flushing pending spans when the server exits, and
+# the timeout for each export request (unless OTEL_EXPORTER_OTLP_TIMEOUT or
+# OTEL_EXPORTER_OTLP_TRACES_TIMEOUT is set).  Must be greater than 0.  An
+# unreachable collector delays exit by at most about this long.
+#
+# Default value: 5
+# Environment variable: ITENTIAL_MCP_TELEMETRY_SHUTDOWN_TIMEOUT
+#
+# shutdown_timeout = 5
+
 # Dynamic Tool Configuration
 # ===========================
 # 

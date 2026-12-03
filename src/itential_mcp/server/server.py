@@ -30,6 +30,7 @@ from ..core import logging
 from ..core import metadata
 from ..utilities import tool as toolutils
 from ..middleware.serialization import SerializationMiddleware
+from ..telemetry import configure_tracing, shutdown_tracing
 
 
 INSTRUCTIONS = """
@@ -120,8 +121,14 @@ class Server:
         Returns:
             None
         """
-        # Cleanup code if needed
-        pass
+        # Flush pending OpenTelemetry spans (no-op when tracing is off). Run in
+        # a thread because the final export can block on the network, and cap
+        # the wait so an unreachable collector cannot hang server exit.
+        timeout = self.config.telemetry.shutdown_timeout + 1
+        try:
+            await asyncio.wait_for(asyncio.to_thread(shutdown_tracing), timeout)
+        except asyncio.TimeoutError:
+            logging.debug("Timed out flushing OpenTelemetry spans at shutdown")
 
     async def __init_server__(self) -> None:
         """Initialize a new FastMCP server instance with Itential Platform integration."""
@@ -145,6 +152,11 @@ class Server:
             if not tags:
                 return None
             return [t.strip() for t in tags.split(",") if t.strip()]
+
+        # Install the OpenTelemetry tracer provider (opt-in; no-op when
+        # disabled). It must run before FastMCP is constructed so FastMCP's
+        # native spans use it and telemetry_mode is set first.
+        configure_tracing(self.config.telemetry)
 
         # Initialize FastMCP server
         self.mcp = FastMCP(

@@ -32,6 +32,7 @@ Build automation workflows, integrate with external systems, manage application 
 - **Comprehensive Configuration**: CLI parameters, environment variables, or configuration files
 - **Role-Based Access**: Tailored tool configurations for Platform Administrators, Network Engineers, and Developers
 - **Operator Confirmation (opt-in)**: when an operator sets `ITENTIAL_MCP_SERVER_ENABLE_ELICITATION=true` (default off), `export_gateway_configuration` asks for operator confirmation (MCP elicitation) before returning exports that contain secrets or user credentials, and `restart_adapter`, `stop_adapter`, `restart_application`, `stop_application` and `delete_inventory` ask before acting, on both the legacy (2025-11-25) and modern (2026-07-28) protocol eras. Clients that do not advertise elicitation, such as Claude Desktop, are refused while it is on; see [troubleshooting](docs/troubleshooting.md#gateway-export-refused-client-does-not-support-elicitation) and the [configuration reference](docs/mcp.conf.example).
+- **OpenTelemetry Tracing (opt-in)**: install `itential-mcp[otel]` and set `ITENTIAL_MCP_TELEMETRY_ENABLED=true` (default off) to export FastMCP's native MCP spans to an OTLP collector so you can log tool usage; see [observability](docs/observability.md).
 
 ### **Network Automation & Device Management**
 - **Device Configuration**: Apply configurations, backup device settings, and retrieve current configurations
@@ -388,6 +389,7 @@ The entire list of available tools can be found in the [tools documentation](doc
 - [OAuth Authentication](docs/oauth-authentication.md) - OAuth 2.0 with multiple providers
 - [Configuration Examples](docs/mcp.conf.example) - Complete configuration file reference
 - [Status Endpoints](docs/status-endpoints.md) - Health monitoring for production deployments
+- [Observability](docs/observability.md) - OpenTelemetry tracing of tool usage (opt-in)
 
 ### **Advanced Features**
 - [Tagging System](docs/tags.md) - Advanced tool filtering and selection strategies

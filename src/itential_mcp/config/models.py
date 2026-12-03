@@ -624,6 +624,132 @@ class PlatformConfig:
 
 
 @dataclass(frozen=True)
+class TelemetryConfig:
+    """OpenTelemetry tracing configuration (opt-in).
+
+    Tracing is off unless ``enabled`` is true. Fields left unset (None)
+    defer to the standard ``OTEL_*`` environment variables, so operators
+    can use either vocabulary; explicit values here win over ``OTEL_*``.
+    The ``headers`` value is a secret (it usually carries a collector API
+    key) and is therefore excluded from the dataclass repr.
+    """
+
+    enabled: bool = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_ENABLED",
+        "Export FastMCP-native OpenTelemetry traces (opt-in)",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_ENABLED,
+        env_getter=env.getbool,
+    )
+
+    mode: Literal["native", "propagation_only", "off"] = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_MODE",
+        "FastMCP telemetry mode applied when telemetry is enabled",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_MODE,
+        validate_default=True,
+    )
+
+    endpoint: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_ENDPOINT",
+        "OTLP collector endpoint (falls back to OTEL_EXPORTER_OTLP_* env vars)",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_ENDPOINT,
+    )
+
+    protocol: Literal["http/protobuf", "grpc"] | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_PROTOCOL",
+        "OTLP protocol: http/protobuf or grpc (falls back to "
+        "OTEL_EXPORTER_OTLP_PROTOCOL, then http/protobuf)",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_PROTOCOL,
+        validate_default=True,
+    )
+
+    headers: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_HEADERS",
+        "OTLP request headers as comma separated key=value pairs (secret)",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_HEADERS,
+        repr=False,
+    )
+
+    service_name: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_SERVICE_NAME",
+        "service.name resource attribute (falls back to OTEL_SERVICE_NAME, "
+        "then itential-mcp)",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_SERVICE_NAME,
+    )
+
+    sampling_ratio: float | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_SAMPLING_RATIO",
+        "Trace sampling ratio between 0 and 1 (falls back to "
+        "OTEL_TRACES_SAMPLER_ARG, then 1.0)",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_SAMPLING_RATIO,
+        env_getter=env.getfloat,
+        validate_default=True,
+    )
+
+    resource_attributes: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_RESOURCE_ATTRIBUTES",
+        "Additional resource attributes as comma separated key=value pairs",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_RESOURCE_ATTRIBUTES,
+    )
+
+    insecure: bool = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_INSECURE",
+        "Connect to a gRPC collector without TLS",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_INSECURE,
+        env_getter=env.getbool,
+    )
+
+    certificate_file: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_CERTIFICATE_FILE",
+        "Path to a CA certificate bundle used to verify the collector",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_CERTIFICATE_FILE,
+    )
+
+    shutdown_timeout: float = _create_field_with_env(
+        "ITENTIAL_MCP_TELEMETRY_SHUTDOWN_TIMEOUT",
+        "Maximum seconds to spend flushing pending spans at server exit",
+        default=defaults.ITENTIAL_MCP_TELEMETRY_SHUTDOWN_TIMEOUT,
+        env_getter=env.getfloat,
+        validate_default=True,
+    )
+
+    @field_validator("shutdown_timeout")
+    @classmethod
+    def _validate_shutdown_timeout(cls, v: float) -> float:
+        """Validate that the shutdown timeout is positive.
+
+        Args:
+            v: The timeout in seconds.
+
+        Returns:
+            The validated timeout.
+
+        Raises:
+            ValueError: If the timeout is not greater than zero.
+        """
+        if v <= 0:
+            raise ValueError("shutdown_timeout must be greater than 0")
+        return v
+
+    @field_validator("sampling_ratio")
+    @classmethod
+    def _validate_sampling_ratio(cls, v: float | None) -> float | None:
+        """Validate that the sampling ratio is within 0..1.
+
+        Args:
+            v: The sampling ratio to validate, or None if unset.
+
+        Returns:
+            The validated sampling ratio.
+
+        Raises:
+            ValueError: If the ratio is outside the range 0.0-1.0.
+        """
+        if v is not None and not 0.0 <= v <= 1.0:
+            raise ValueError("sampling_ratio must be between 0.0 and 1.0")
+        return v
+
+
+@dataclass(frozen=True)
 class Config:
     """Complete configuration for the Itential MCP Server.
 
@@ -635,6 +761,7 @@ class Config:
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     platform: PlatformConfig = Field(default_factory=PlatformConfig)
+    telemetry: TelemetryConfig = Field(default_factory=TelemetryConfig)
     tools: list[Tool] = Field(
         description="List of Itential Platform assets to be exposed as tools",
         default_factory=list,
