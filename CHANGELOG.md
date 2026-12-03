@@ -20,7 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stack traces, which can include Platform URLs, response bodies and local
   paths; see the privacy section of `docs/observability.md`.
 
+### Changed
+- Update fastmcp to 4.2.x (uv.lock refresh): fastmcp 4.1.5 -> 4.2.6,
+  fastmcp-slim 4.1.5 -> 4.2.6, py-key-value-aio 0.4.4 -> 0.5.0,
+  uncalled-for 0.4.1 -> 0.6.4, aiofile 3.9.0 -> 3.12.3, caio 0.9.25 ->
+  0.12.10. authlib 1.9.1 is no longer installed (fastmcp dropped it).
+
 ### Fixed
+- HTTP and SSE shutdown no longer hangs while a `subscriptions/listen` stream
+  (served by default by FastMCP 4.2.6) is open: uvicorn now waits at most 5
+  seconds for open streams and in-flight calls, then cancels them.
 - `itential-mcp test --format json` no longer uses the deprecated
   `datetime.utcnow()` for its `timestamp`. The format is unchanged
   (`...Z` suffix, UTC).
