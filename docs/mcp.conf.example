@@ -14,10 +14,8 @@
 [server]
 
 # Configures the transport to use when starting the MCP server.  This
-# configuration option accepts one of three valid values: `sse`, `stdio`
-# or `http`. `http` (Streamable HTTP) is recommended for web-based
-# deployments; `sse` is deprecated (legacy HTTP+SSE) and kept only for
-# backward compatibility.
+# configuration option accepts one of two valid values: `stdio` or
+# `http` (Streamable HTTP). The legacy `sse` transport was removed.
 #
 # Default value: stdio
 # Environment variable: ITENTIAL_MCP_SERVER_TRANSPORT
@@ -26,7 +24,7 @@
 
 # Sets the IP address to listen for connections on.  This value must be a valid
 # IP address used by MCP clients to connect to this server.  This value is only
-# valid when transport is set to `sse` or `http`.  
+# valid when transport is set to `http`.  
 #
 # Default value: 127.0.0.1
 # Environment variable: ITENTIAL_MCP_SERVER_HOST
@@ -35,7 +33,7 @@
 
 # Sets the port to use when listening for connections.  Setting this value will
 # configure the port the MCP server will listen for connections on.  This value
-# is only valid when the transport is set to `sse` or `http`, otherwise it is ignored.  
+# is only valid when the transport is set to `http`, otherwise it is ignored.  
 #
 # Default value: 8000
 # Environment variable: ITENTIAL_MCP_SERVER_PORT
@@ -62,7 +60,7 @@
 
 # Configure the URL path for the server to listen for client requests on.  This
 # value is appended to the host to create the full URL path for sending requests
-# to. This value is only valid when the transport is set to `sse` or `http`.
+# to. This value is only valid when the transport is set to `http`.
 #
 # Default value: /mcp
 # Environment variable: ITENTIAL_MCP_SERVER_PATH

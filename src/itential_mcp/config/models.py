@@ -18,7 +18,13 @@ from pydantic.dataclasses import dataclass
 
 from ..core import env
 from .. import defaults
-from .validators import validate_tool_name, validate_port, validate_host
+from .validators import (
+    validate_tool_name,
+    validate_port,
+    validate_host,
+    validate_transport,
+    parse_transport_arg,
+)
 
 
 def _create_field_with_env(
@@ -122,18 +128,20 @@ class ServerConfig:
     tool filtering, and authentication settings.
     """
 
-    transport: Literal["stdio", "sse", "http"] = _create_field_with_env(
+    transport: Literal["stdio", "http"] = _create_field_with_env(
         "ITENTIAL_MCP_SERVER_TRANSPORT",
-        "The MCP server transport to use. 'http' (Streamable HTTP) is "
-        "recommended; 'sse' is deprecated (legacy HTTP+SSE) and kept only "
-        "for backward compatibility.",
+        "The MCP server transport to use: 'stdio' or 'http' (Streamable HTTP).",
         default=defaults.ITENTIAL_MCP_SERVER_TRANSPORT,
+        # Env-derived defaults skip validation unless this is set; without it
+        # ITENTIAL_MCP_SERVER_TRANSPORT=sse would not be rejected.
+        validate_default=True,
         json_schema_extra={
             "x-itential-mcp-cli-enabled": True,
             "x-itential-mcp-arguments": ("--transport",),
             "x-itential-mcp-options": {
-                "choices": ("stdio", "sse", "http"),
+                "choices": ("stdio", "http"),
                 "metavar": "<value>",
+                "type": parse_transport_arg,
             },
         },
     )
@@ -286,6 +294,22 @@ class ServerConfig:
         default=defaults.ITENTIAL_MCP_SERVER_ENABLE_ELICITATION,
         env_getter=env.getbool,
     )
+
+    @field_validator("transport", mode="before")
+    @classmethod
+    def _validate_transport(cls, v: Any) -> Any:
+        """Reject the removed ``sse`` transport with an actionable message.
+
+        Args:
+            v: The transport value to validate.
+
+        Returns:
+            The value unchanged when it is not ``sse``.
+
+        Raises:
+            ValueError: If the transport is ``sse``.
+        """
+        return validate_transport(v)
 
 
 @dataclass(frozen=True)

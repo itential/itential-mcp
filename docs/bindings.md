@@ -159,7 +159,7 @@ services:
     image: itential/mcp-server
     environment:
       # Server configuration
-      ITENTIAL_MCP_SERVER_TRANSPORT: sse
+      ITENTIAL_MCP_SERVER_TRANSPORT: http
       ITENTIAL_MCP_SERVER_HOST: 0.0.0.0
       ITENTIAL_MCP_SERVER_PORT: 8000
 
@@ -284,7 +284,7 @@ export ITENTIAL_MCP_TOOL_PROVISION_DEVICE_TAGS="provisioning,network,validated"
 ```ini
 # Server configuration
 [server]
-transport = sse
+transport = http
 host = 0.0.0.0
 port = 8000
 log_level = INFO

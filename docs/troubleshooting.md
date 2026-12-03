@@ -22,7 +22,7 @@ Start with these fast health checks to quickly identify the problem area.
 
 ### Health Check Endpoints
 
-If your server is running with HTTP-based transport (SSE or HTTP), check the health endpoints:
+If your server is running with HTTP-based transport (`http`), check the health endpoints:
 
 ```bash
 # Check server health
@@ -121,14 +121,14 @@ ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG itential-mcp run --config /path/to/config.to
 ```bash
 # Error message:
 ConfigurationException: Authentication provider OAuthProvider is not supported for transport 'stdio'.
-OAuth providers require HTTP-based transports (sse or http).
+OAuth providers require HTTP-based transports (http).
 ```
 
-**Solution:** Use HTTP-based transport (SSE or HTTP) with OAuth authentication:
+**Solution:** Use HTTP-based transport (`http`) with OAuth authentication:
 
 ```bash
-# Change transport to sse
-export ITENTIAL_MCP_SERVER_TRANSPORT=sse
+# Change transport to http
+export ITENTIAL_MCP_SERVER_TRANSPORT=http
 export ITENTIAL_MCP_SERVER_HOST=0.0.0.0
 export ITENTIAL_MCP_SERVER_PORT=8000
 
@@ -637,7 +637,7 @@ export ITENTIAL_MCP_SERVER_AUTH_OAUTH_REDIRECT_URI=http://localhost:8000/auth/ca
 
 ```bash
 # OAuth requires HTTP-based transport
-export ITENTIAL_MCP_SERVER_TRANSPORT=sse  # or http
+export ITENTIAL_MCP_SERVER_TRANSPORT=http  # or http
 export ITENTIAL_MCP_SERVER_AUTH_TYPE=oauth_proxy
 
 # stdio transport should use no auth
@@ -756,7 +756,7 @@ ITENTIAL_MCP_PLATFORM_USER=required (if not using OAuth)
 ITENTIAL_MCP_PLATFORM_PASSWORD=required (if not using OAuth)
 ```
 
-**sse/http:**
+**http:**
 ```bash
 ITENTIAL_MCP_PLATFORM_HOST=required
 ITENTIAL_MCP_PLATFORM_USER=required (if not using OAuth)
@@ -1064,7 +1064,7 @@ itential-mcp call get_errors --params '{"limit":10}'
 
 ### Large Tool Results Fail for HTTP Clients (1 MiB SSE Event Cap)
 
-**Symptom:** with the `sse` or `http` transport, a call that returns a very
+**Symptom:** with the `http` transport, a call that returns a very
 large single result (`get_services` is the likeliest) fails on the client with
 `Server-sent event exceeded the 1048576 byte limit.` Smaller calls work, and
 the server log shows the tool completing normally.
@@ -1264,7 +1264,7 @@ docker inspect itential-mcp
 # Run with required environment variables
 docker run -d \
   --name itential-mcp \
-  -e ITENTIAL_MCP_SERVER_TRANSPORT=sse \
+  -e ITENTIAL_MCP_SERVER_TRANSPORT=http \
   -e ITENTIAL_MCP_SERVER_HOST=0.0.0.0 \
   -e ITENTIAL_MCP_SERVER_PORT=8000 \
   -e ITENTIAL_MCP_PLATFORM_HOST=platform.example.com \

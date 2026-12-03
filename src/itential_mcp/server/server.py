@@ -143,7 +143,7 @@ class Server:
             raise ConfigurationException(
                 f"Authentication provider {type(auth_provider).__name__} "
                 f"is not supported for transport '{transport}'. "
-                f"OAuth providers require HTTP-based transports (sse or http)."
+                f"OAuth providers require the http transport."
             )
 
         # Helper to parse comma separated tags
@@ -319,17 +319,7 @@ class Server:
             await self._test_connection_on_startup()
 
         # Continue with normal startup
-        if self.config.server.transport in ("sse", "http"):
-            if self.config.server.transport == "sse":
-                logging.warning(
-                    "The 'sse' transport is deprecated and will be removed in a "
-                    "future release. The MCP specification deprecated the "
-                    "HTTP+SSE transport (protocol revision 2024-11-05); new "
-                    "deployments should use the Streamable HTTP transport "
-                    "instead. Migrate with --transport http (or "
-                    "ITENTIAL_MCP_SERVER_TRANSPORT=http)."
-                )
-
+        if self.config.server.transport == "http":
             app = self.mcp.http_app(path=self.config.server.path)
 
             uvicorn_config = uvicorn.Config(
@@ -357,7 +347,6 @@ async def run() -> int:
 
     Entry point for the Itential MCP server supporting multiple transport protocols:
     - stdio: Standard input/output for direct process communication
-    - sse: Server-Sent Events for web-based real-time communication
     - http: Streamable HTTP for request/response patterns
 
     The function loads configuration, creates the MCP server, registers all tools,
@@ -365,8 +354,7 @@ async def run() -> int:
 
     Transport-specific configurations:
     - stdio: No additional configuration needed
-    - sse/http: Requires host, port, and log_level
-    - http: Additionally requires path configuration
+    - http: Requires host, port, log_level, and path
 
     Returns:
         int: Exit code (0 for success, 1 for error)
@@ -378,9 +366,6 @@ async def run() -> int:
     Examples:
         # Default stdio transport
         $ itential-mcp
-
-        # SSE transport for web integration
-        $ itential-mcp --transport sse --host 0.0.0.0 --port 8000
 
         # Streamable HTTP transport
         $ itential-mcp --transport http --host 0.0.0.0 --port 8000 --path /mcp

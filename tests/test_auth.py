@@ -262,7 +262,6 @@ class TestSupportsTransport:
         provider = MagicMock(spec=JWTVerifier)
 
         assert auth.supports_transport(provider, "stdio") is True
-        assert auth.supports_transport(provider, "sse") is True
         assert auth.supports_transport(provider, "http") is True
 
     def test_remote_auth_provider_supports_http_only(self):
@@ -272,7 +271,6 @@ class TestSupportsTransport:
         provider = MagicMock(spec=RemoteAuthProvider)
 
         assert auth.supports_transport(provider, "stdio") is False
-        assert auth.supports_transport(provider, "sse") is True
         assert auth.supports_transport(provider, "http") is True
 
     def test_oauth_proxy_supports_http_only(self):
@@ -282,7 +280,6 @@ class TestSupportsTransport:
         provider = MagicMock(spec=OAuthProxy)
 
         assert auth.supports_transport(provider, "stdio") is False
-        assert auth.supports_transport(provider, "sse") is True
         assert auth.supports_transport(provider, "http") is True
 
     def test_oauth_provider_supports_http_only(self):
@@ -292,7 +289,6 @@ class TestSupportsTransport:
         provider = MagicMock(spec=OAuthProvider)
 
         assert auth.supports_transport(provider, "stdio") is False
-        assert auth.supports_transport(provider, "sse") is True
         assert auth.supports_transport(provider, "http") is True
 
     def test_unknown_provider_defaults_to_compatible(self):
@@ -300,7 +296,6 @@ class TestSupportsTransport:
         unknown_provider = MagicMock()
 
         assert auth.supports_transport(unknown_provider, "stdio") is True
-        assert auth.supports_transport(unknown_provider, "sse") is True
         assert auth.supports_transport(unknown_provider, "http") is True
 
     def test_supports_various_transport_strings(self):
@@ -311,4 +306,3 @@ class TestSupportsTransport:
 
         assert auth.supports_transport(provider, "stdio") is True
         assert auth.supports_transport(provider, "http") is True
-        assert auth.supports_transport(provider, "sse") is True

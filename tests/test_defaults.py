@@ -319,7 +319,7 @@ class TestDefaultValueRanges:
     def test_server_transport_is_valid_option(self):
         """Test that server transport is a valid transport option."""
         transport = defaults.ITENTIAL_MCP_SERVER_TRANSPORT
-        valid_transports = ["stdio", "sse", "http"]
+        valid_transports = ["stdio", "http"]
         assert transport in valid_transports, f"Invalid transport: {transport}"
 
     def test_server_log_level_is_valid_option(self):

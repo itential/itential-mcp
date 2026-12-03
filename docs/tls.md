@@ -4,7 +4,7 @@ This document describes how to configure TLS (Transport Layer Security) for the 
 
 ## Overview
 
-The Itential MCP server supports TLS encryption for secure communication when using network-based transports (`sse` or `http`). TLS is not applicable when using the `stdio` transport as it communicates through standard input/output streams.
+The Itential MCP server supports TLS encryption for secure communication when using the network-based `http` transport. TLS is not applicable when using the `stdio` transport as it communicates through standard input/output streams.
 
 ## Prerequisites
 
@@ -12,7 +12,7 @@ Before enabling TLS, you need:
 
 1. A valid TLS certificate file (`.pem` or `.crt` format)
 2. The corresponding private key file (`.pem` or `.key` format)
-3. The server configured to use either `sse` or `http` transport
+3. The server configured to use the `http` transport
 
 ## Generating Self-Signed Certificates (Development Only)
 
@@ -47,7 +47,7 @@ Add the TLS settings to your MCP configuration file:
 
 ```ini
 [server]
-transport = sse
+transport = http
 host = 0.0.0.0
 port = 8443
 certificate_file = /path/to/server.pem
@@ -59,7 +59,7 @@ private_key_file = /path/to/server.key
 Set the TLS configuration using environment variables:
 
 ```bash
-export ITENTIAL_MCP_SERVER_TRANSPORT=sse
+export ITENTIAL_MCP_SERVER_TRANSPORT=http
 export ITENTIAL_MCP_SERVER_HOST=0.0.0.0
 export ITENTIAL_MCP_SERVER_PORT=8443
 export ITENTIAL_MCP_SERVER_CERTIFICATE_FILE=/path/to/server.pem
@@ -71,7 +71,7 @@ export ITENTIAL_MCP_SERVER_PRIVATE_KEY_FILE=/path/to/server.key
 Pass TLS settings directly via command line:
 
 ```bash
-itential-mcp --transport sse --host 0.0.0.0 --port 8443 \
+itential-mcp --transport http --host 0.0.0.0 --port 8443 \
   --certificate-file /path/to/server.pem \
   --private-key-file /path/to/server.key
 ```
@@ -123,7 +123,7 @@ chown mcp-user:mcp-group /path/to/server.key /path/to/server.pem
 
 ### 1. Start the Server
 ```bash
-itential-mcp --transport sse --certificate-file server.pem --private-key-file server.key
+itential-mcp --transport http --certificate-file server.pem --private-key-file server.key
 ```
 
 ### 2. Test with curl
@@ -148,7 +148,6 @@ openssl s_client -connect localhost:8000 -servername localhost
 
 | Transport | Default Port | Common TLS Port | Purpose |
 |-----------|--------------|-----------------|---------|
-| `sse`     | 8000         | 8443           | Server-Sent Events over HTTPS |
 | `http`    | 8000         | 8443           | HTTP API over HTTPS |
 | `stdio`   | N/A          | N/A            | Standard I/O (no network) |
 

@@ -39,7 +39,7 @@ Before you begin, ensure you have:
 
 3. **Test the connection:**
    ```bash
-   itential-mcp run --transport sse --host 0.0.0.0 --port 8000
+   itential-mcp run --transport http --host 0.0.0.0 --port 8000
    ```
 
 4. **Configure your AI client** following the [integration guide](integration.md)
@@ -65,9 +65,9 @@ The MCP server supports multiple transport methods:
 itential-mcp run
 ```
 
-**Web-based (SSE transport) - for web interfaces:**
+**Web-based (HTTP transport) - for web interfaces:**
 ```bash
-itential-mcp run --transport sse --host 0.0.0.0 --port 8000
+itential-mcp run --transport http --host 0.0.0.0 --port 8000
 ```
 
 **HTTP transport - for REST API access:**
@@ -112,7 +112,7 @@ export ITENTIAL_MCP_PLATFORM_CLIENT_SECRET="your-client-secret"
 
 **Server Options:**
 ```bash
-export ITENTIAL_MCP_SERVER_TRANSPORT="sse"
+export ITENTIAL_MCP_SERVER_TRANSPORT="http"
 export ITENTIAL_MCP_SERVER_HOST="0.0.0.0"
 export ITENTIAL_MCP_SERVER_PORT="8000"
 export ITENTIAL_MCP_SERVER_LOG_LEVEL="INFO"
@@ -125,7 +125,7 @@ Create a configuration file for complex setups:
 ```toml
 # itential-mcp.conf
 [server]
-transport = "sse"
+transport = http
 host = "0.0.0.0"
 port = 8000
 log_level = "INFO"
@@ -421,7 +421,7 @@ docker pull ghcr.io/itential/itential-mcp:latest
 
 # Run with environment variables
 docker run -p 8000:8000 \
-  --env ITENTIAL_MCP_SERVER_TRANSPORT=sse \
+  --env ITENTIAL_MCP_SERVER_TRANSPORT=http \
   --env ITENTIAL_MCP_SERVER_HOST=0.0.0.0 \
   --env ITENTIAL_MCP_PLATFORM_HOST=platform.example.com \
   --env ITENTIAL_MCP_PLATFORM_USER=service-account \
@@ -526,7 +526,7 @@ Test your configuration before integrating with AI clients:
 curl -k https://your-platform.example.com/health
 
 # Test with MCP server
-itential-mcp run --transport sse --host localhost --port 8001 &
+itential-mcp run --transport http --host localhost --port 8001 &
 curl http://localhost:8001/mcp
 ```
 
