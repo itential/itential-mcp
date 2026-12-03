@@ -431,7 +431,12 @@ class TestRun:
             return 0
 
         mock_parse_args.return_value = (mock_func, (), {})
-        mock_asyncio_run.side_effect = KeyboardInterrupt()
+
+        def interrupt(coro):
+            coro.close()
+            raise KeyboardInterrupt()
+
+        mock_asyncio_run.side_effect = interrupt
 
         result = app.run()
 

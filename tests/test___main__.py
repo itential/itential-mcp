@@ -10,6 +10,14 @@ import pytest
 from itential_mcp import app
 
 
+def _close_coro(coro, *args, **kwargs):
+    """Stand-in for asyncio.run that closes the coroutine instead of leaking it."""
+    close = getattr(coro, "close", None)
+    if close is not None:
+        close()
+    return 0
+
+
 class TestMainModule:
     """Test cases for __main__ module entry point"""
 
@@ -101,7 +109,7 @@ class TestCLICommands:
     def test_itential_mcp_tags(self, mock_display_tags, mock_asyncio_run):
         """Test itential-mcp tags command"""
         mock_display_tags.return_value = None
-        mock_asyncio_run.return_value = 0
+        mock_asyncio_run.side_effect = _close_coro
 
         result = app.run()
 
@@ -114,7 +122,7 @@ class TestCLICommands:
     def test_itential_mcp_tools(self, mock_display_tools, mock_asyncio_run):
         """Test itential-mcp tools command"""
         mock_display_tools.return_value = None
-        mock_asyncio_run.return_value = 0
+        mock_asyncio_run.side_effect = _close_coro
 
         result = app.run()
 
@@ -127,7 +135,7 @@ class TestCLICommands:
     def test_itential_mcp_version(self, mock_display_version, mock_asyncio_run):
         """Test itential-mcp version command"""
         mock_display_version.return_value = None
-        mock_asyncio_run.return_value = 0
+        mock_asyncio_run.side_effect = _close_coro
 
         result = app.run()
 
@@ -140,7 +148,7 @@ class TestCLICommands:
     def test_itential_mcp_call_tool(self, mock_runner_run, mock_asyncio_run):
         """Test itential-mcp call command with tool"""
         mock_runner_run.return_value = {"result": "success"}
-        mock_asyncio_run.return_value = 0
+        mock_asyncio_run.side_effect = _close_coro
 
         result = app.run()
 
@@ -158,7 +166,7 @@ class TestCLICommands:
     ):
         """Test itential-mcp call command with tool and parameters"""
         mock_runner_run.return_value = {"result": "success"}
-        mock_asyncio_run.return_value = 0
+        mock_asyncio_run.side_effect = _close_coro
 
         result = app.run()
 
@@ -275,7 +283,7 @@ class TestCLIIntegration:
         """Test full integration of version command"""
         # Mock async function properly
         mock_display_version.return_value = None
-        mock_asyncio_run.return_value = 0
+        mock_asyncio_run.side_effect = _close_coro
 
         result = app.run()
 
