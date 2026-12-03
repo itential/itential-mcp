@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now through the repo logger (sensitive-data redaction, honors
   `ITENTIAL_MCP_SERVER_LOG_LEVEL`). This also stops triggering FastMCP's
   logging-capability `MCPDeprecationWarning` (SEP-2577) in the server log.
+- Docs: troubleshooting entry for the client-side 1 MiB SSE event cap on large
+  tool results, and a deployment note on `subscriptions/listen` streams.
 
 ### Fixed
 - Tool failures now reach clients as MCP tool-execution errors (an `isError`

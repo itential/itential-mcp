@@ -1062,6 +1062,31 @@ itential-mcp call get_health
 itential-mcp call get_errors --params '{"limit":10}'
 ```
 
+### Large Tool Results Fail for HTTP Clients (1 MiB SSE Event Cap)
+
+**Symptom:** with the `sse` or `http` transport, a call that returns a very
+large single result (`get_services` is the likeliest) fails on the client with
+`Server-sent event exceeded the 1048576 byte limit.` Smaller calls work, and
+the server log shows the tool completing normally.
+
+**Cause:** the limit is client-side. The FastMCP 4 client transports
+(`StreamableHttpTransport`, `max_sse_event_size`) and the MCP SDK 2.x client
+(`max_sse_event_size`) default to 1 MiB (`1024 * 1024`) per SSE event and
+abort the stream when one event is larger. itential-mcp has no server-side
+setting for this.
+
+**Solution:** raise the cap in the client, or shrink the result:
+
+- Clients built on FastMCP: `StreamableHttpTransport(url, max_sse_event_size=...)`
+  (an `int` in bytes; `None` disables the limit). With the MCP SDK use the
+  same-named argument of `streamable_http_client`. Hosted MCP clients that do
+  not expose this setting cannot be fixed from the server side.
+- Use tools that take a `limit` where available (for example `get_sessions`,
+  which also takes `skip`); `get_services` has no pagination parameters.
+- Use narrower filters on tools that support them.
+- Set `ITENTIAL_MCP_SERVER_RESPONSE_FORMAT=toon` for a more compact payload
+  (see [TOON Response Format](toon.md)).
+
 ### Keepalive Configuration
 
 **Problem:** Sessions timeout frequently requiring re-authentication.

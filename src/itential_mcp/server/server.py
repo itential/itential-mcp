@@ -166,7 +166,7 @@ class Server:
             auth=auth_provider,
         )
 
-        # Apply tag filtering after server creation (FastMCP 3.x API)
+        # Apply tag filtering after server creation (FastMCP enable()/disable() API)
         include_tags = parse_tags(self.config.server.include_tags)
         exclude_tags = parse_tags(self.config.server.exclude_tags)
 
