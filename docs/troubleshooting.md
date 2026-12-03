@@ -1081,8 +1081,8 @@ setting for this.
   (an `int` in bytes; `None` disables the limit). With the MCP SDK use the
   same-named argument of `streamable_http_client`. Hosted MCP clients that do
   not expose this setting cannot be fixed from the server side.
-- Use tools that take `limit`/`offset` where available (for example
-  `get_workflows`); `get_services` has no pagination parameters.
+- Use tools that take a `limit` where available (for example `get_sessions`,
+  which also takes `skip`); `get_services` has no pagination parameters.
 - Use narrower filters on tools that support them.
 - Set `ITENTIAL_MCP_SERVER_RESPONSE_FORMAT=toon` for a more compact payload
   (see [TOON Response Format](toon.md)).
