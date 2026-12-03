@@ -88,13 +88,13 @@ Span attributes observed on FastMCP 4.2.6 against a live server (14 over stdio, 
 | `gen_ai.tool.name` | `tools/call` |
 | `gen_ai.operation.name` | `tools/call` (`execute_tool`) |
 | `fastmcp.component.type`, `fastmcp.component.key`, `fastmcp.provider.type` | `tools/call` |
-| `error.type`, `rpc.response.status_code` | failed calls only; both are the JSON-RPC code, for example `-32603` |
+| `error.type`, `rpc.response.status_code` | failed calls only; for failed tool calls `error.type` is `tool_error`, or `ValidationError` when argument validation fails (tool failures are `isError` results, not JSON-RPC errors) |
 
 Resource attributes on every span: `service.name`, `service.instance.id` and `telemetry.sdk.*`, plus anything set through `service_name` or `resource_attributes`.
 
 FastMCP also defines `enduser.id` and `enduser.scope` (set only for OAuth-authenticated requests), `gen_ai.prompt.name` and `mcp.resource.uri`. These were not observed in the live test, which ran without authentication and without prompts or resources. The attribute set reflects the installed FastMCP version and may change when FastMCP is upgraded.
 
-A failed call also records an `exception` event and sets the span status to error; see Privacy for what those contain. On FastMCP 4.2.6 the exception type is `MCPError` and the status message begins `Internal error:` (earlier versions showed `ToolError` and `MCPError: ...`).
+A failed call also records an `exception` event and sets the span status to error; see Privacy for what those contain. For a failed tool call on FastMCP 4.2.6 the exception type is `fastmcp.exceptions.ToolError` (`fastmcp.exceptions.ValidationError` for argument validation failures) and the call returns an `isError` result rather than a JSON-RPC error.
 
 ## Privacy
 

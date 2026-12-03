@@ -27,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.12.10. authlib 1.9.1 is no longer installed (fastmcp dropped it).
 
 ### Fixed
+- Tool failures now reach clients as MCP tool-execution errors (an `isError`
+  result the model can read) instead of generic JSON-RPC internal errors, per
+  the 2026-07-28 spec. Removed the `ErrorHandlingMiddleware` that rewrote them.
+  Telemetry: a failed tool call's span `error.type` is now `tool_error` (or
+  `ValidationError`) instead of the JSON-RPC code, and the exception type is
+  `ToolError` instead of `MCPError`.
 - HTTP and SSE shutdown no longer hangs while a `subscriptions/listen` stream
   (served by default by FastMCP 4.2.6) is open: uvicorn now waits at most 5
   seconds for open streams and in-flight calls, then cancels them.

@@ -18,7 +18,6 @@ from fastmcp import FastMCP
 
 from fastmcp.server.middleware.logging import LoggingMiddleware
 from fastmcp.server.middleware.timing import DetailedTimingMiddleware
-from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
 
 from .auth import build_auth_provider, supports_transport
 from . import routes
@@ -178,7 +177,6 @@ class Server:
 
         logger = logging.get_logger()
 
-        self.mcp.add_middleware(ErrorHandlingMiddleware(logger=logger))
         self.mcp.add_middleware(DetailedTimingMiddleware(logger=logger))
         self.mcp.add_middleware(
             LoggingMiddleware(

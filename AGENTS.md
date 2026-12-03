@@ -12,7 +12,7 @@ Itential MCP is a production-grade Model Context Protocol (MCP) server that brid
 
 ```
 AI Agent → MCP Transport (stdio|sse|http)
-  → Middleware Stack (error → timing → logging → serialization)
+  → Middleware Stack (timing → logging → serialization)
     → FastMCP tool dispatch
       → Tool function (tools/*.py)
         → PlatformClient (platform/client.py)
@@ -211,7 +211,7 @@ Modern syntax only, no `typing` module generics:
 - EAFP style: try/except, not check-before-access
 - Use the exception hierarchy in `core/exceptions.py` — don't raise `ValueError` directly
 - Never swallow exceptions with `except Exception: pass`
-- Let specific exceptions propagate from tools — `ErrorHandlingMiddleware` handles formatting
+- Let specific exceptions propagate from tools — FastMCP natively converts raised exceptions into `isError` tool results (no error middleware)
 
 ### Documentation
 
