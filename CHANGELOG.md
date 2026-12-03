@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-03
+
 ### Added
 - `describe_session` accepts a new opt-in `include_all_events` parameter
   (default false). When true, `reasoning_events` contains every
@@ -26,14 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Elicitation confirmations are off by default. When true,
   `export_gateway_configuration` asks for operator confirmation before
   returning exports that contain secrets or user credentials, and clients that
-  cannot show a confirmation prompt, such as Claude Desktop, are refused. (#446)
+  cannot show a confirmation prompt, such as Claude Desktop, are refused.
+  (#446, #448)
 - When `enable_elicitation` is on, `restart_adapter`, `stop_adapter`,
   `restart_application`, `stop_application` and `delete_inventory` ask for
   operator confirmation (naming the target) before acting, with the same
   fail-closed handling and dual protocol era support. With the option off
   (the default) they behave as before. Their return type is now
   `<Response> | InputRequiredResult`; the published output schema is
-  unchanged.
+  unchanged. (#448)
 
 ### Changed
 - `export_gateway_configuration` can now confirm exports that contain secrets
@@ -57,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   helper stores in the state only distinguishes confirmation from collection
   rounds and is not an integrity control. The prompt still depends on the
   host showing it. The option is documented for operators only and is not
-  part of the published tool description. (#446)
+  part of the published tool description. (#446, #448)
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
   dependencies resolve to releases with prebuilt 3.15 wheels. (#445)
@@ -111,9 +114,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   serialized by field name instead of by alias. Response models now serialize
   by alias, so the wire keys are unchanged from FastMCP 3. (#439)
 
+### Security
+- Refresh `uv.lock` to clear further advisories (no `pyproject.toml`
+  changes; all are transitive pins) (#449):
+  - joserfc 1.7.4 -> 1.8.0, resolving high GHSA-jpxq-7h8p-2q76 and medium
+    GHSA-9pg5-8c7x-5hfx
+  - opentelemetry-api 1.45.1 -> 1.45.3, resolving medium GHSA-mf5v-w3w3-f6cg
+  - dnspython 2.9.0 -> 2.9.2, resolving high GHSA-vvf4-9x63-8xvv
+
 ### Docs
 - Refresh CLAUDE.md and AGENTS.md (version, tool count, ipsdk floor, Python
   range, tox note, CLI exit behavior) (#433)
+- Update agent docs for the supported Python range (#434)
 
 ## [0.15.0] - 2026-10-30
 
