@@ -107,11 +107,13 @@
 # file or the environment variable; there is no command line option.
 #
 # Note: the server cannot prove a human saw the prompt; it depends on the
-# host showing it.  On 2026-07-28 clients the answer is bound to a
-# server-sealed request state, so an up-front forged answer is refused.
-# The request-state binding is intended for single-process servers;
-# multi-replica deployments will need a shared request-state key, which is
-# not yet configurable.
+# host showing it.  On 2026-07-28 clients the retry is protected by FastMCP's
+# sealed request-state boundary (encrypted, bound to the tool, its full
+# arguments and the authenticated principal, short lifetime), which uses a
+# key generated per process.  Multi-replica deployments would need a shared
+# request-state key, which is not yet configurable.  Clients that did not
+# declare elicitation support on the request are refused rather than
+# prompted, unless this option is enabled.
 #
 # Note: this setting is scoped to confirmation prompts only and is a
 # security downgrade; it does not skip collecting required input.

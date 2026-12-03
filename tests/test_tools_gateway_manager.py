@@ -32,17 +32,19 @@ from itential_mcp.models.gateway_manager import (
 )
 from itential_mcp.core.exceptions import AuthorizationException, ValidationException
 
-from mcp.types import ElicitResult, InputRequiredResult
+from mcp.types import (
+    ClientCapabilities,
+    ElicitationCapability,
+    ElicitResult,
+    InputRequiredResult,
+)
 
 from itential_mcp.utilities.elicitation import _state_marker
 
-TOOL = "export_gateway_configuration"
-MARKER = _state_marker(
-    "confirm", "confirm", tool=TOOL, binding={"cluster_id": "cluster_1"}
-)
-MARKER_OTHER_CLUSTER = _state_marker(
-    "confirm", "confirm", tool=TOOL, binding={"cluster_id": "cluster_2"}
-)
+MARKER = _state_marker("confirm", "confirm")
+COLLECT_MARKER = _state_marker("collect", "confirm")
+# What a modern client that supports elicitation declares per request.
+DECLARED = ClientCapabilities(elicitation=ElicitationCapability())
 
 
 class TestGatewayManagerTools:
@@ -1040,9 +1042,11 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.input_responses = None
         self.mock_context.request_state = None
         self.mock_context.session = MagicMock()
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.session.check_client_capability = MagicMock()
         self.mock_context.elicit = AsyncMock()
 
@@ -1064,6 +1068,7 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.request_state = MARKER
         self.mock_context.input_responses = {
             "confirm": ElicitResult(action="accept", content={"confirm": True})
@@ -1098,6 +1103,7 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.request_state = MARKER
         self.mock_context.input_responses = {"confirm": answer}
         self.mock_context.elicit = AsyncMock()
@@ -1123,6 +1129,7 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.request_state = state
         self.mock_context.input_responses = {
             "confirm": ElicitResult(action="accept", content={"confirm": True})
@@ -1137,18 +1144,18 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         self.mock_context.elicit.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_export_gateway_configuration_modern_state_for_other_cluster_raises(
-        self,
-    ):
-        """A state issued for cluster_2 plus an accept must not release cluster_1.
+    async def test_export_gateway_configuration_modern_collect_state_raises(self):
+        """A collection-round state plus an accept must not release the export.
 
-        Mocked only: proves the tool binds cluster_id; the sealed-state
-        round trip over a real client is covered by integration testing.
+        Mocked only: the cross-argument binding (cluster_id) is enforced by
+        FastMCP's sealed request-state boundary, not by this tool, and is
+        covered by the in-process real-client round trips.
         """
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
-        self.mock_context.request_state = MARKER_OTHER_CLUSTER
+        self.mock_context.session.client_capabilities = DECLARED
+        self.mock_context.request_state = COLLECT_MARKER
         self.mock_context.input_responses = {
             "confirm": ElicitResult(action="accept", content={"confirm": True})
         }
@@ -1157,6 +1164,26 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
             await export_gateway_configuration(
                 self.mock_context, cluster_id="cluster_1"
             )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("capabilities", [None, ClientCapabilities(), "malformed"])
+    async def test_export_gateway_configuration_modern_undeclared_refused(
+        self, capabilities
+    ):
+        """Modern client without declared elicitation gets no round and no document."""
+        document = {"secrets": [{"name": "sec1"}]}
+        self.mock_client.gateway_manager.export_configuration.return_value = document
+        self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = capabilities
+        self.mock_context.input_responses = None
+        self.mock_context.request_state = None
+
+        with pytest.raises(AuthorizationException) as exc:
+            await export_gateway_configuration(
+                self.mock_context, cluster_id="cluster_1"
+            )
+
+        assert "does not support elicitation prompts" in str(exc.value)
 
     @pytest.mark.asyncio
     async def test_export_gateway_configuration_refusal_has_constant_context(self):
@@ -1184,6 +1211,7 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         document = {"secrets": [{"name": "sec1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.request_state = MARKER
         self.mock_context.input_responses = {}
         self.mock_context.elicit = AsyncMock()
@@ -1201,6 +1229,7 @@ class TestExportGatewayConfiguration(TestGatewayManagerTools):
         document = {"services": [{"name": "svc-1"}]}
         self.mock_client.gateway_manager.export_configuration.return_value = document
         self.mock_context.request_context.protocol_version = "2026-07-28"
+        self.mock_context.session.client_capabilities = DECLARED
         self.mock_context.input_responses = None
         self.mock_context.request_state = None
 

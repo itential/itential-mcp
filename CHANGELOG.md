@@ -35,16 +35,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `InputRequiredResult` and retry with the answer; the document is released
   only on an explicit accept, and any other answer fails closed. The return
   type is now `ExportGatewayConfigurationResponse | InputRequiredResult`; the
-  published output schema is unchanged. On the modern flow
-  the confirmation is bound to a server-sealed request_state, so an up-front
-  forged accept fails closed on a single-process server, and the
-  confirmation is bound to the request arguments (a state issued for one
-  export cannot be reused for another); multi-replica
-  deployments will need a shared request-state key. The prompt still depends
-  on the host showing it. The internal confirmation helpers require an explicit
-  `tool` identity (no default) so a request state can never be bound to nothing;
-  the opt-out flag is documented for operators only and is no longer part of
-  the published tool description.
+  published output schema is unchanged. On the modern flow the retry's
+  unforgeability and its binding to the original call come from FastMCP's
+  sealed request-state boundary (encrypted, bound to the tool, the full call
+  arguments and the authenticated principal, 600 second lifetime, per-process
+  key by default), so an up-front forged accept or a state issued for another
+  cluster is rejected before the tool runs; multi-replica deployments need a
+  shared request-state key, which is not yet configurable. The server also
+  refuses to emit a confirmation request to a client that did not declare the
+  elicitation capability (with form support) on that request. The marker the
+  helper stores in the state only distinguishes confirmation from collection
+  rounds and is not an integrity control. The prompt still depends on the
+  host showing it. The opt-out flag is documented for operators only and is no
+  longer part of the published tool description.
 - Container image moved to Python 3.14 (builder and runtime stages). The lock
   file was refreshed (pydantic 2.14, pydantic-core 2.50, cffi 2.1) so all
   dependencies resolve to releases with prebuilt 3.15 wheels.
