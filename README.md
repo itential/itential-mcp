@@ -232,6 +232,9 @@ itential-mcp run --config config.conf
  | `--log-level`    | Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL, NONE) | NONE              |
  | `--include-tags` | Tags to include registered tools                  | none              |
  | `--exclude-tags` | Tags to exclude registered tools                  | experimental,beta |
+ | `--host-origin-protection` | Host/Origin validation for HTTP (auto, true, false) | auto |
+ | `--allowed-hosts` | Extra accepted Host header values (comma separated) | none |
+ | `--allowed-origins` | Accepted Origin header values (comma separated) | none |
 
 ### Platform Configuration
 

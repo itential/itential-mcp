@@ -742,6 +742,9 @@ class TestServerClass:
         mock_config.server.certificate_file = None
         mock_config.server.private_key_file = None
         mock_config.server.path = "/custom-path"
+        mock_config.server.host_origin_protection = "auto"
+        mock_config.server.allowed_hosts = None
+        mock_config.server.allowed_origins = None
         mock_config.server.test_connection_on_startup = False
 
         server_instance = server_module.Server(mock_config)
@@ -760,7 +763,78 @@ class TestServerClass:
             await server_instance.run()
 
             # Verify http_app was called with the correct path
-            mock_mcp.http_app.assert_called_with(path="/custom-path")
+            mock_mcp.http_app.assert_called_with(
+                path="/custom-path",
+                host_origin_protection="auto",
+                allowed_hosts=None,
+                allowed_origins=None,
+            )
+
+    @pytest.mark.asyncio
+    @patch("itential_mcp.server.server.uvicorn.Server")
+    async def test_server_run_http_app_host_origin_kwargs(self, mock_uvicorn_server):
+        """http_app receives converted protection mode and parsed allowlists"""
+        mock_config = MagicMock()
+        mock_config.server.transport = "http"
+        mock_config.server.host = "0.0.0.0"
+        mock_config.server.port = 8000
+        mock_config.server.certificate_file = None
+        mock_config.server.private_key_file = None
+        mock_config.server.path = "/mcp"
+        mock_config.server.host_origin_protection = "false"
+        mock_config.server.allowed_hosts = "a.example.com, b.example.com,"
+        mock_config.server.allowed_origins = "https://a.example.com"
+        mock_config.server.test_connection_on_startup = False
+
+        server_instance = server_module.Server(mock_config)
+        mock_mcp = MagicMock()
+        mock_mcp.http_app = MagicMock(return_value="test_app")
+        server_instance.mcp = mock_mcp
+
+        mock_uvicorn_instance = MagicMock()
+        mock_uvicorn_instance.serve = AsyncMock()
+        mock_uvicorn_server.return_value = mock_uvicorn_instance
+
+        with patch("itential_mcp.server.server.uvicorn.Config"):
+            await server_instance.run()
+
+        mock_mcp.http_app.assert_called_once_with(
+            path="/mcp",
+            host_origin_protection=False,
+            allowed_hosts=["a.example.com", "b.example.com"],
+            allowed_origins=["https://a.example.com"],
+        )
+
+    @pytest.mark.asyncio
+    @patch("itential_mcp.server.server.logging.warning")
+    @patch("itential_mcp.server.server.uvicorn.Server")
+    async def test_server_run_warns_non_loopback_without_allowlist(
+        self, mock_uvicorn_server, mock_warning
+    ):
+        """A warning is logged for non-loopback auto binds without allowlists"""
+        mock_config = MagicMock()
+        mock_config.server.transport = "http"
+        mock_config.server.host = "0.0.0.0"
+        mock_config.server.port = 8000
+        mock_config.server.certificate_file = None
+        mock_config.server.private_key_file = None
+        mock_config.server.path = "/mcp"
+        mock_config.server.host_origin_protection = "auto"
+        mock_config.server.allowed_hosts = None
+        mock_config.server.allowed_origins = None
+        mock_config.server.test_connection_on_startup = False
+
+        server_instance = server_module.Server(mock_config)
+        server_instance.mcp = MagicMock()
+        mock_uvicorn_instance = MagicMock()
+        mock_uvicorn_instance.serve = AsyncMock()
+        mock_uvicorn_server.return_value = mock_uvicorn_instance
+
+        with patch("itential_mcp.server.server.uvicorn.Config"):
+            await server_instance.run()
+
+        mock_warning.assert_called_once()
+        assert "not active for connections" in mock_warning.call_args[0][0]
 
     @pytest.mark.asyncio
     @patch("itential_mcp.server.auth.build_auth_provider")

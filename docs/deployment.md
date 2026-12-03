@@ -98,6 +98,61 @@ Two things are worth planning around when doing this:
   in front of multiple itential-mcp instances needs to account for beyond
   normal connection routing.
 
+## Host and Origin validation
+
+The HTTP transport validates the `Host` and `Origin` request headers to
+protect against DNS rebinding and cross-origin requests from web pages. It
+applies to every route, including the `/status/*` health endpoints.
+
+- A request whose `Host` is not accepted receives HTTP 421.
+- A request whose `Origin` is not accepted receives HTTP 403.
+- A request with no `Origin` header is never rejected for its origin.
+  Non-browser MCP clients do not send one, so they are unaffected.
+
+Configure it with `host_origin_protection` (`ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION`,
+`--host-origin-protection`), `allowed_hosts` (`ITENTIAL_MCP_SERVER_ALLOWED_HOSTS`,
+`--allowed-hosts`) and `allowed_origins` (`ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS`,
+`--allowed-origins`). The allowlists are comma separated and accept the `*`
+wildcard.
+
+### `auto` (default)
+
+| Address the connection arrived on | Host validated | Origin validated |
+|-----------|----------------|------------------|
+| Loopback (`127.0.0.1`, `::1`, `localhost`) | yes | yes |
+| Anything else, no allowlists | no | only when the request `Host` is loopback |
+
+`auto` keys off the local address of each connection, as reported by the
+server socket. A server bound to `0.0.0.0` therefore still validates
+connections that arrive on `127.0.0.1`, and validates nothing for connections
+that arrive on a non-loopback address.
+
+With `true`, both are always validated; with `false`, nothing is validated.
+Loopback names and the bind address are always accepted in addition to your
+allowlists.
+
+### Non-loopback binds
+
+Binding to `0.0.0.0` with `auto` and no allowlists does not validate
+connections that arrive on a non-loopback address, and the server logs a
+warning at startup. To enable validation, list the names clients
+use:
+
+```ini
+[server]
+host = 0.0.0.0
+allowed_hosts = mcp.example.com
+allowed_origins = https://app.example.com
+```
+
+Setting `allowed_hosts` turns Host validation on for every bind address. In
+Kubernetes, kubelet probes send the pod IP as the `Host` header by default and
+would receive 421 unless that value is allowed (set `httpHeaders` on the probe
+to an allowed `Host`, or add `*` or a matching pattern to
+`allowed_hosts`). See [status-endpoints.md](status-endpoints.md).
+
+To disable validation entirely, set `host_origin_protection = false`.
+
 ## Shutdown behavior
 
 On SIGINT or SIGTERM the HTTP transport stops accepting connections

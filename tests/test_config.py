@@ -745,6 +745,30 @@ _PRECEDENCE_CASES = [
     ),
     (
         "server",
+        "host_origin_protection",
+        "ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION",
+        "true",
+        "false",
+        "false",
+    ),
+    (
+        "server",
+        "allowed_hosts",
+        "ITENTIAL_MCP_SERVER_ALLOWED_HOSTS",
+        "file.example.com",
+        "env.example.com",
+        "env.example.com",
+    ),
+    (
+        "server",
+        "allowed_origins",
+        "ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS",
+        "https://file.example.com",
+        "https://env.example.com",
+        "https://env.example.com",
+    ),
+    (
+        "server",
         "tools_path",
         "ITENTIAL_MCP_SERVER_TOOLS_PATH",
         "/file/tools",
@@ -981,7 +1005,7 @@ _PRECEDENCE_CASES = [
     ("platform", "ttl", "ITENTIAL_MCP_PLATFORM_TTL", "60", "120", 120),
 ]
 
-assert len(_PRECEDENCE_CASES) == 40, (
+assert len(_PRECEDENCE_CASES) == 43, (
     f"Expected 40 env-backed fields, found {len(_PRECEDENCE_CASES)}"
 )
 

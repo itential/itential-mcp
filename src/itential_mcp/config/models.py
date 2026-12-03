@@ -237,6 +237,44 @@ class ServerConfig:
         },
     )
 
+    host_origin_protection: Literal["auto", "true", "false"] = _create_field_with_env(
+        "ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION",
+        "Validate Host and Origin headers on the HTTP transport (auto, true, or false)",
+        default=defaults.ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION,
+        # Env-derived defaults skip validation unless this is set.
+        validate_default=True,
+        json_schema_extra={
+            "x-itential-mcp-cli-enabled": True,
+            "x-itential-mcp-arguments": ("--host-origin-protection",),
+            "x-itential-mcp-options": {
+                "metavar": "<mode>",
+                "choices": ("auto", "true", "false"),
+            },
+        },
+    )
+
+    allowed_hosts: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_SERVER_ALLOWED_HOSTS",
+        "Comma separated Host header values accepted by the HTTP transport",
+        default=defaults.ITENTIAL_MCP_SERVER_ALLOWED_HOSTS,
+        json_schema_extra={
+            "x-itential-mcp-cli-enabled": True,
+            "x-itential-mcp-arguments": ("--allowed-hosts",),
+            "x-itential-mcp-options": {"metavar": "<hosts>"},
+        },
+    )
+
+    allowed_origins: str | None = _create_field_with_env(
+        "ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS",
+        "Comma separated Origin header values accepted by the HTTP transport",
+        default=defaults.ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS,
+        json_schema_extra={
+            "x-itential-mcp-cli-enabled": True,
+            "x-itential-mcp-arguments": ("--allowed-origins",),
+            "x-itential-mcp-options": {"metavar": "<origins>"},
+        },
+    )
+
     tools_path: str | None = _create_field_with_env(
         "ITENTIAL_MCP_SERVER_TOOLS_PATH",
         "Custom path to load tools from",
@@ -294,6 +332,30 @@ class ServerConfig:
         default=defaults.ITENTIAL_MCP_SERVER_ENABLE_ELICITATION,
         env_getter=env.getbool,
     )
+
+    @field_validator("host_origin_protection", mode="before")
+    @classmethod
+    def _validate_host_origin_protection(cls, v: Any) -> Any:
+        """Normalize and validate the Host/Origin protection mode.
+
+        Args:
+            v: The configured value (case-insensitive string or bool).
+
+        Returns:
+            One of ``auto``, ``true`` or ``false``.
+
+        Raises:
+            ValueError: If the value is not auto, true or false.
+        """
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        normalized = str(v).strip().lower()
+        if normalized not in ("auto", "true", "false"):
+            raise ValueError(
+                f"Invalid host_origin_protection '{v}': must be one of "
+                "auto, true, false"
+            )
+        return normalized
 
     @field_validator("transport", mode="before")
     @classmethod

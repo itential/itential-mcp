@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- New `[server]` options `host_origin_protection` (`auto`, `true`, `false`;
+  default `auto`), `allowed_hosts` and `allowed_origins` (comma separated,
+  `*` wildcard allowed) to control Host/Origin header validation on the HTTP
+  transport (`ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION`,
+  `ITENTIAL_MCP_SERVER_ALLOWED_HOSTS`, `ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS`,
+  and matching `--host-origin-protection`, `--allowed-hosts`,
+  `--allowed-origins` flags). A startup warning is logged when binding to a
+  non-loopback host with no allowlists. See `docs/deployment.md`.
 - Opt-in OpenTelemetry tracing using FastMCP's native spans. A new
   `[telemetry]` config section (`ITENTIAL_MCP_TELEMETRY_*` environment
   variables) exports MCP request spans, including `gen_ai.tool.name`, to an
@@ -26,6 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are kept.
 
 ### Changed
+- BREAKING: The HTTP transport now validates Host/Origin headers on loopback
+  binds by default. Non-browser MCP clients (no Origin header) are unaffected. Opt out
+  with `host_origin_protection = false`. Loopback-bound setups behind a port
+  mapping or proxy that forwards a different `Host` header now receive HTTP
+  421 unless that name is listed in `allowed_hosts` or protection is turned
+  off. Setting `allowed_hosts` enables Host
+  validation on all binds, which affects health probes that send a pod IP as
+  the Host header.
 - BREAKING: The legacy HTTP+SSE `sse` server transport was removed (it was
   deprecated in 0.14.0, #406). Valid transports are now `stdio` and `http`.
   Setting `sse` (`--transport sse`, `ITENTIAL_MCP_SERVER_TRANSPORT=sse`, or
