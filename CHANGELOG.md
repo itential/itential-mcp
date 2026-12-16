@@ -90,6 +90,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   object as structured content. Callers that parsed the old
   `{"message": ...}` error dict should handle a tool error instead.
 
+### Security
+- Refresh `uv.lock` to clear filelock advisories (no `pyproject.toml`
+  changes): filelock 4.2.4 -> 4.6.1 (dev-only, via tox/virtualenv)
+
 ## [0.16.0] - 2026-12-03
 
 ### Added
