@@ -64,6 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (WARNING) rather than a client notification (`ctx.warning`).
 - Docs: troubleshooting entry for the client-side 1 MiB SSE event cap on large
   tool results, and a deployment note on `subscriptions/listen` streams.
+- Docs: fix the stale version line in `CLAUDE.md`/`AGENTS.md` and the
+  troubleshooting examples, which passed nonexistent parameters
+  (`get_workflows` `limit`, `get_adapters` `filter`, `stop_adapter`
+  `adapter_id`) or called tools that do not exist (`get_adapter`,
+  `get_system_info`, `get_errors`, `run_workflow`).
 
 ### Fixed
 - Tool failures now reach clients as MCP tool-execution errors (an `isError`
