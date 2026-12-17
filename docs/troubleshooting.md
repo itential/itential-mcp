@@ -976,6 +976,8 @@ enable_elicitation = true
 
 See [mcp.conf.example](mcp.conf.example) for the full option description.
 
+See also: [Guardrails](guardrails.md#operator-confirmation)
+
 ## Performance & Timeout Issues
 
 ### Slow Response Times

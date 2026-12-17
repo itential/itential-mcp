@@ -278,7 +278,7 @@ The MCP server reads configuration from environment variables, which means it mu
 - Enable TLS and certificate verification in production
 - Use authentication (JWT, OAuth) for the HTTP transport
 
-For production deployments, see the [TLS Configuration](docs/tls.md), [JWT Authentication](docs/jwt-authentication.md), [OAuth Authentication](docs/oauth-authentication.md), and [Deployment](docs/deployment.md) guides. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+For production deployments, see the [Guardrails](docs/guardrails.md) overview and the [TLS Configuration](docs/tls.md), [JWT Authentication](docs/jwt-authentication.md), [OAuth Authentication](docs/oauth-authentication.md), and [Deployment](docs/deployment.md) guides. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ### Configuration file
 
@@ -381,6 +381,7 @@ The entire list of available tools can be found in the [tools documentation](doc
 
 ### **Configuration & Security**
 - [MCP Client Integration](docs/integration.md) - Configure Claude, Continue.dev, and other MCP clients
+- [Guardrails](docs/guardrails.md) - Overview of the controls that limit agent actions and protect the connection
 - [TLS Configuration](docs/tls.md) - Enable secure HTTPS connections with certificates
 - [JWT Authentication](docs/jwt-authentication.md) - JWT token authentication setup
 - [OAuth Authentication](docs/oauth-authentication.md) - OAuth 2.0 with multiple providers

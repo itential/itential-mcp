@@ -69,6 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`get_workflows` `limit`, `get_adapters` `filter`, `stop_adapter`
   `adapter_id`) or called tools that do not exist (`get_adapter`,
   `get_system_info`, `get_errors`, `run_workflow`).
+- Docs: new `docs/guardrails.md` overview of the controls that limit agent
+  actions and protect the connection, linked from the README and docs index.
 
 ### Fixed
 - Tool failures now reach clients as MCP tool-execution errors (an `isError`
