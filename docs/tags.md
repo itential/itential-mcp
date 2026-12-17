@@ -220,3 +220,5 @@ Every tool function automatically receives a tag matching its function name. Thi
 ```bash
 --include-tags configuration_manager,get_health
 ```
+
+See also: [Guardrails](guardrails.md)

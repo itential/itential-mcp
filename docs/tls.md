@@ -255,3 +255,5 @@ server {
 ```
 
 This approach allows the reverse proxy to handle TLS while the MCP server runs with standard HTTP transport.
+
+See also: [Guardrails](guardrails.md)

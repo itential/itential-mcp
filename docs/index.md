@@ -25,6 +25,7 @@ New to the MCP server? Start here:
 - **[Configuration Reference](mcp.conf.example)** - Complete configuration file with all options
 - **[Status Endpoints](status-endpoints.md)** - Health monitoring for production deployments
 - **[Observability](observability.md)** - Opt-in OpenTelemetry tracing of tool usage
+- **[Guardrails](guardrails.md)** - Overview of the controls that limit agent actions and protect the connection
 - **[Deployment](deployment.md)** - Connecting to a highly-available platform and scaling the MCP server
 - **[JWT Authentication](jwt-authentication.md)** - JWT token authentication setup
 - **[OAuth Authentication](oauth-authentication.md)** - OAuth 2.0 with Google, Azure, Auth0, GitHub, Okta

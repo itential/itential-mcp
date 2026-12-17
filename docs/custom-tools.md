@@ -1034,3 +1034,5 @@ This comprehensive approach allows you to create powerful, well-organized custom
 5. **Comprehensive Testing**: Test both functionality and Pydantic model validation to ensure reliability
 
 By following these patterns, your custom tools will be discoverable, well-documented, and provide maximum value to AI agents working with the Itential Platform.
+
+See also: [Guardrails](guardrails.md)
