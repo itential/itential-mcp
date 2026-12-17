@@ -196,3 +196,5 @@ These are suggestions, not behavior the server enforces.
 - The minimum TLS version is inherited from Python and not enforced here.
 - TLS and certificate verification to the Platform can be disabled by
   configuration.
+
+See also: [Protocol](protocol.md) for the wire-level behavior of tool failures, authentication and Host/Origin checks.

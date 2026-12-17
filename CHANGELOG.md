@@ -71,6 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `get_system_info`, `get_errors`, `run_workflow`).
 - Docs: new `docs/guardrails.md` overview of the controls that limit agent
   actions and protect the connection, linked from the README and docs index.
+- Docs: new `docs/protocol.md` reference for the JSON-RPC messages the server
+  puts on the wire (both protocol eras, stdio and Streamable HTTP), linked from
+  the README and docs index.
 
 ### Fixed
 - Tool failures now reach clients as MCP tool-execution errors (an `isError`

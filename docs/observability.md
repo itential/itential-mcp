@@ -161,3 +161,5 @@ itential-mcp run --transport http
 Call any tool from a client; a `POST /v1/traces` line appears after the batch delay (about 5 seconds) or on shutdown. To inspect span contents, run an OpenTelemetry Collector with the `debug` exporter and point `endpoint` at it.
 
 In Python tests, install a `TracerProvider` with `InMemorySpanExporter` instead; see `tests/test_server_telemetry.py`.
+
+See also: [Protocol](protocol.md#debugging) for the messages the server logs and sends on the wire.
