@@ -908,8 +908,8 @@ NotFoundError: Adapter 'my_adapter' not found
 # List adapters
 itential-mcp call get_adapters
 
-# Check resource by ID
-itential-mcp call get_adapter --params '{"adapter_id":"ServiceNow"}'
+# Look for the adapter by name in the returned list
+# (get_adapters takes no arguments)
 ```
 
 2. **Invalid Resource State**
@@ -922,11 +922,11 @@ InvalidStateError: Cannot start adapter 'my_adapter' in state 'running'
 **Solution:** Check resource state before operation:
 
 ```bash
-# Get adapter status
-itential-mcp call get_adapter --params '{"adapter_id":"ServiceNow"}'
+# Get adapter status (find the adapter by name in the returned list)
+itential-mcp call get_adapters
 
 # Stop adapter before starting
-itential-mcp call stop_adapter --params '{"adapter_id":"ServiceNow"}'
+itential-mcp call stop_adapter --params '{"name":"ServiceNow"}'
 ```
 
 3. **Timeout During Execution**
@@ -942,8 +942,10 @@ TimeoutExceededError: Tool execution exceeded timeout of 30 seconds
 # Increase platform timeout
 export ITENTIAL_MCP_PLATFORM_TIMEOUT=60
 
-# For long-running workflows, use async execution
-itential-mcp call run_workflow --params '{"name":"MyWorkflow","async":true}'
+# For long-running workflows, start the workflow by route name and then
+# check on it with get_jobs rather than waiting for it to finish
+itential-mcp call start_workflow --params '{"route_name":"MyWorkflow"}'
+itential-mcp call get_jobs
 ```
 
 ### Gateway Export Refused: Client Does Not Support Elicitation
@@ -1000,9 +1002,6 @@ ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG itential-mcp run
 # Get platform health
 itential-mcp call get_health
 
-# Check system resources
-itential-mcp call get_system_info
-
 # Review platform logs for performance issues
 ```
 
@@ -1023,11 +1022,12 @@ export ITENTIAL_MCP_PLATFORM_TIMEOUT=60
 **Solution:** Use pagination or filtering:
 
 ```bash
-# Use limit parameter
-itential-mcp call get_workflows --params '{"limit":50}'
+# Page through large result sets with limit and skip (get_sessions)
+itential-mcp call get_sessions --params '{"limit":50,"skip":0}'
 
-# Filter results
-itential-mcp call get_adapters --params '{"filter":{"status":"running"}}'
+# get_adapters takes no arguments, so list everything and filter the
+# result client-side (for example by adapter state)
+itential-mcp call get_adapters
 ```
 
 ### Request Timeouts
@@ -1048,8 +1048,10 @@ export ITENTIAL_MCP_PLATFORM_TIMEOUT=90
 # Test with connection test
 itential-mcp test --timeout 90 --verbose
 
-# For specific long-running operations, use async execution:
-itential-mcp call run_workflow --params '{"name":"LongWorkflow","async":true}'
+# For long-running workflows, start the workflow by route name and then
+# check on it with get_jobs rather than waiting for it to finish:
+itential-mcp call start_workflow --params '{"route_name":"LongWorkflow"}'
+itential-mcp call get_jobs
 ```
 
 **Check Platform Load:**
@@ -1058,8 +1060,7 @@ itential-mcp call run_workflow --params '{"name":"LongWorkflow","async":true}'
 # Get platform health metrics
 itential-mcp call get_health
 
-# Check for errors
-itential-mcp call get_errors --params '{"limit":10}'
+# Check for errors in the server and Itential Platform logs
 ```
 
 ### Large Tool Results Fail for HTTP Clients (1 MiB SSE Event Cap)
@@ -1551,8 +1552,7 @@ ITENTIAL_MCP_SERVER_LOG_LEVEL=DEBUG itential-mcp run 2>&1 | tee debug.log
 # Platform version
 itential-mcp call get_health
 
-# Error logs
-itential-mcp call get_errors --params '{"limit":10}'
+# Error logs: review the server log and the Itential Platform logs
 ```
 
 ### Support Channels
