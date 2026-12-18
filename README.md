@@ -388,6 +388,7 @@ The entire list of available tools can be found in the [tools documentation](doc
 - [Configuration Examples](docs/mcp.conf.example) - Complete configuration file reference
 - [Status Endpoints](docs/status-endpoints.md) - Health monitoring for production deployments
 - [Observability](docs/observability.md) - OpenTelemetry tracing of tool usage (opt-in)
+- [Protocol Reference](docs/protocol.md) - JSON-RPC messages the server puts on the wire
 
 ### **Advanced Features**
 - [Tagging System](docs/tags.md) - Advanced tool filtering and selection strategies

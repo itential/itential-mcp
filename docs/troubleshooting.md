@@ -250,6 +250,8 @@ printing help and exiting cleanly:
 or, for an environment-variable-driven deployment, add the subcommand to the
 exec/entrypoint line rather than the config file or environment.
 
+See also: [Protocol](protocol.md#stdio) for what the server writes to stdout.
+
 ### Tool Loading Failures
 
 **Problem:** Server starts but tools are not loaded or warnings appear in logs.
