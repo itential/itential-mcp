@@ -944,14 +944,14 @@ wheels = [
 
 [[package]]
 name = "ipsdk"
-version = "0.9.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/04/fb/64f0218e7a3ab71c09bc40bced3e750a37b1bee65caf46b4f44dde3c870c/ipsdk-0.9.0.tar.gz", hash = "sha256:3bb93e303963731fbb651085dad79df1d351c13acff40565f0081af1b71b5fc1", size = 85491, upload-time = "2026-08-21T16:02:47.555Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6f/27/f4a8257b1d7df4a9b2c3059573fe48844fc7eeef9bdc0793105263333f07/ipsdk-0.10.0.tar.gz", hash = "sha256:32ecfd40c5ad4992796659311acac19df44a6970e0003325fc18e98a53e47b48", size = 84829, upload-time = "2026-12-17T18:39:24.504Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b3/68/55e3b627556b2fd3f681d710f9082809b8e5aff73c5144823c583d46c6e2/ipsdk-0.9.0-py3-none-any.whl", hash = "sha256:1e12f76fff760032145a0772dd84154a9d1236ac6cd77b484a9cd305e613ffc7", size = 53666, upload-time = "2026-08-21T16:02:46.303Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/f0/780b1bd2aa4f34e95bcae3986c007e0c31caa8de64731c5b0b8d31a4f0ae/ipsdk-0.10.0-py3-none-any.whl", hash = "sha256:4a6fccb4b927bed3f5dbf5179179c05df49b903cfe2c259e3c6390c20f692284", size = 53038, upload-time = "2026-12-17T18:39:23.359Z" },
 ]
 
 [[package]]
