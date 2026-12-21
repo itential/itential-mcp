@@ -74,6 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs: new `docs/protocol.md` reference for the JSON-RPC messages the server
   puts on the wire (both protocol eras, stdio and Streamable HTTP), linked from
   the README and docs index.
+- Refresh `uv.lock` to ipsdk 0.9.0 -> 0.10.0 (no `pyproject.toml` changes).
+  ipsdk 0.10.0 drops Python 3.10; no effect here since itential-mcp already
+  requires Python 3.11+.
 
 ### Fixed
 - Tool failures now reach clients as MCP tool-execution errors (an `isError`
