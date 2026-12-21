@@ -1,6 +1,6 @@
 # Itential MCP — Codebase Reference
 
-**Version:** 0.16.0 (released 2026-12-03; next release in progress on devel) | **Python:** 3.11–3.15 | **Updated:** 2026-12-03
+**Version:** 0.17.0 (unreleased) | **Python:** 3.11–3.15 | **Updated:** 2026-12-21
 
 ---
 

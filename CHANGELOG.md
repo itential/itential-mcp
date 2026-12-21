@@ -7,15 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-21
+
 ### Added
-- New `[server]` options `host_origin_protection` (`auto`, `true`, `false`;
-  default `auto`), `allowed_hosts` and `allowed_origins` (comma separated,
-  `*` wildcard allowed) to control Host/Origin header validation on the HTTP
-  transport (`ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION`,
-  `ITENTIAL_MCP_SERVER_ALLOWED_HOSTS`, `ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS`,
-  and matching `--host-origin-protection`, `--allowed-hosts`,
-  `--allowed-origins` flags). A startup warning is logged when binding to a
-  non-loopback host with no allowlists. See `docs/deployment.md`.
 - Opt-in OpenTelemetry tracing using FastMCP's native spans. A new
   `[telemetry]` config section (`ITENTIAL_MCP_TELEMETRY_*` environment
   variables) exports MCP request spans, including `gen_ai.tool.name`, to an
@@ -26,86 +20,112 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `shutdown_timeout` option (default 5 seconds). Arguments and results of
   successful calls are not exported, but failed calls export exception text and
   stack traces, which can include Platform URLs, response bodies and local
-  paths; see the privacy section of `docs/observability.md`.
+  paths; see the privacy section of `docs/observability.md`. (#453)
 - New opt-in `[telemetry] redact_exceptions` option
   (`ITENTIAL_MCP_TELEMETRY_REDACT_EXCEPTIONS`, default false). When true,
   exception messages, stack traces and span status descriptions are removed
   from exported spans; exception type, `error.type` and the error status code
-  are kept.
+  are kept. (#461)
+- New `[server]` options `host_origin_protection` (`auto`, `true`, `false`;
+  default `auto`), `allowed_hosts` and `allowed_origins` (comma separated,
+  `*` wildcard allowed) to control Host/Origin header validation on the HTTP
+  transport (`ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION`,
+  `ITENTIAL_MCP_SERVER_ALLOWED_HOSTS`, `ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS`,
+  and matching `--host-origin-protection`, `--allowed-hosts`,
+  `--allowed-origins` flags). A startup warning is logged when binding to a
+  non-loopback host with no allowlists. See `docs/deployment.md`. (#465)
 
 ### Changed
-- BREAKING: The HTTP transport now validates Host/Origin headers on loopback
-  binds by default. Non-browser MCP clients (no Origin header) are unaffected. Opt out
-  with `host_origin_protection = false`. Loopback-bound setups behind a port
-  mapping or proxy that forwards a different `Host` header now receive HTTP
-  421 unless that name is listed in `allowed_hosts` or protection is turned
-  off. Setting `allowed_hosts` enables Host
-  validation on all binds, which affects health probes that send a pod IP as
-  the Host header.
-- BREAKING: The legacy HTTP+SSE `sse` server transport was removed (it was
+- ⚠ BREAKING: The legacy HTTP+SSE `sse` server transport was removed (it was
   deprecated in 0.14.0, #406). Valid transports are now `stdio` and `http`.
   Setting `sse` (`--transport sse`, `ITENTIAL_MCP_SERVER_TRANSPORT=sse`, or
   `transport = sse` in the config file) now fails at startup with an error
-  that says to use `http`. Migrate with `--transport http` or
-  `ITENTIAL_MCP_SERVER_TRANSPORT=http`. Clients of the old `/sse` and
-  `/messages` endpoints must move to the Streamable HTTP endpoint, served at
-  `/mcp` by default (`--path` / `ITENTIAL_MCP_SERVER_PATH`). An invalid
-  `ITENTIAL_MCP_SERVER_TRANSPORT` value is now also rejected at config load.
+  that says to use `http`. An invalid `ITENTIAL_MCP_SERVER_TRANSPORT` value is
+  now also rejected at config load. Upgrade: change `--transport sse` to
+  `--transport http`, or set `ITENTIAL_MCP_SERVER_TRANSPORT=http` (or
+  `transport = http` in the config file), and point clients that used the old
+  `/sse` and `/messages` endpoints at the Streamable HTTP endpoint, served at
+  `/mcp` by default (`--path` / `ITENTIAL_MCP_SERVER_PATH`). Container and
+  Kubernetes manifests that pass the sse transport need the same change. (#463)
+- ⚠ BREAKING: The HTTP transport now validates Host/Origin headers by default
+  (`host_origin_protection = auto`): Host and Origin are validated on
+  connections arriving on a loopback address; connections on a non-loopback
+  address are not validated unless allowlists are set. Non-browser MCP clients
+  (no Origin header) are unaffected. Loopback-bound setups behind a port
+  mapping or proxy that forwards a different `Host` header now receive HTTP
+  421 (bad Host) or 403 (bad Origin). Setting `allowed_hosts` enables Host
+  validation on all binds, which affects health probes that send a pod IP as
+  the Host header. Upgrade: list the names clients use in `allowed_hosts`
+  / `allowed_origins` (`ITENTIAL_MCP_SERVER_ALLOWED_HOSTS` /
+  `ITENTIAL_MCP_SERVER_ALLOWED_ORIGINS`, `--allowed-hosts` / `--allowed-origins`,
+  `*` wildcard allowed), or opt out entirely with
+  `host_origin_protection = false` (`ITENTIAL_MCP_SERVER_HOST_ORIGIN_PROTECTION=false`,
+  `--host-origin-protection false`). For Kubernetes probes, set `httpHeaders`
+  on the probe to an allowed Host or allow the pod IP pattern. See
+  `docs/deployment.md`. (#465)
+- ⚠ BREAKING: Tool failures now reach clients as MCP tool-execution errors (an
+  `isError` result the model can read) instead of generic JSON-RPC internal
+  errors, per the 2026-07-28 spec. Removed the `ErrorHandlingMiddleware` that
+  rewrote them. Telemetry: a failed tool call's span `error.type` is now
+  `tool_error` (or `ValidationError`) instead of the JSON-RPC code, and the
+  exception type is `ToolError` instead of `MCPError`. Upgrade: clients that
+  matched on the old JSON-RPC error should read the `isError` result instead.
+  (#459)
+- ⚠ BREAKING: The `golden_config` and `lifecycle_manager` tools now report
+  failures as MCP tool errors, like every other tool, instead of returning an
+  off-schema error object as structured content. Upgrade: callers that parsed
+  the old `{"message": ...}` error dict should handle a tool error instead.
+  (#457)
 - Update fastmcp to 4.2.x (uv.lock refresh): fastmcp 4.1.5 -> 4.2.6,
   fastmcp-slim 4.1.5 -> 4.2.6, py-key-value-aio 0.4.4 -> 0.5.0,
   uncalled-for 0.4.1 -> 0.6.4, aiofile 3.9.0 -> 3.12.3, caio 0.9.25 ->
-  0.12.10. authlib 1.9.1 is no longer installed (fastmcp dropped it).
+  0.12.10. authlib 1.9.1 is no longer installed (fastmcp dropped it). (#456)
 - Tools no longer send per-call debug notifications (`ctx.debug`) to MCP
   clients. The same diagnostics are still written as server-side DEBUG logs,
   now through the repo logger (sensitive-data redaction, honors
   `ITENTIAL_MCP_SERVER_LOG_LEVEL`). This also stops triggering FastMCP's
-  logging-capability `MCPDeprecationWarning` (SEP-2577) in the server log.
+  logging-capability `MCPDeprecationWarning` (SEP-2577) in the server log. (#460)
 - `start_workflow`'s input-coercion skip warning is now a server-side log
-  (WARNING) rather than a client notification (`ctx.warning`).
-- Docs: troubleshooting entry for the client-side 1 MiB SSE event cap on large
-  tool results, and a deployment note on `subscriptions/listen` streams.
-- Docs: fix the stale version line in `CLAUDE.md`/`AGENTS.md` and the
-  troubleshooting examples, which passed nonexistent parameters
-  (`get_workflows` `limit`, `get_adapters` `filter`, `stop_adapter`
-  `adapter_id`) or called tools that do not exist (`get_adapter`,
-  `get_system_info`, `get_errors`, `run_workflow`).
-- Docs: new `docs/guardrails.md` overview of the controls that limit agent
-  actions and protect the connection, linked from the README and docs index.
-- Docs: new `docs/protocol.md` reference for the JSON-RPC messages the server
-  puts on the wire (both protocol eras, stdio and Streamable HTTP), linked from
-  the README and docs index.
+  (WARNING) rather than a client notification (`ctx.warning`). (#466)
 - Refresh `uv.lock` to ipsdk 0.9.0 -> 0.10.0 (no `pyproject.toml` changes).
   ipsdk 0.10.0 drops Python 3.10; no effect here since itential-mcp already
-  requires Python 3.11+.
+  requires Python 3.11+. (#471)
+- Remove the unused `core/errors` module and its tests. (#458)
+- Test suite no longer emits pytest warnings under `-W default`. (#464)
 
 ### Fixed
-- Tool failures now reach clients as MCP tool-execution errors (an `isError`
-  result the model can read) instead of generic JSON-RPC internal errors, per
-  the 2026-07-28 spec. Removed the `ErrorHandlingMiddleware` that rewrote them.
-  Telemetry: a failed tool call's span `error.type` is now `tool_error` (or
-  `ValidationError`) instead of the JSON-RPC code, and the exception type is
-  `ToolError` instead of `MCPError`.
-- HTTP and SSE shutdown no longer hangs while a `subscriptions/listen` stream
+- HTTP shutdown no longer hangs while a `subscriptions/listen` stream
   (served by default by FastMCP 4.2.6) is open: uvicorn now waits at most 5
-  seconds for open streams and in-flight calls, then cancels them.
+  seconds for open streams and in-flight calls, then cancels them. (#456)
 - `itential-mcp test --format json` no longer uses the deprecated
   `datetime.utcnow()` for its `timestamp`. The format is unchanged
-  (`...Z` suffix, UTC).
+  (`...Z` suffix, UTC). (#455)
 - `get_device_configuration` now returns its declared response model instead
   of a bare string, which removes a pydantic serializer warning logged when
-  the tool is called. The tool's output is unchanged.
+  the tool is called. The tool's output is unchanged. (#454)
 - The container and release workflows now only publish the `:latest` image tag
   and mark the GitHub release as Latest when the pushed tag is the highest
   stable semver tag, so a patch for an older line (e.g. v0.15.1 after v0.16.0)
-  no longer overwrites them.
-- The `golden_config` and `lifecycle_manager` tools now report failures as MCP
-  tool errors, like every other tool, instead of returning an off-schema error
-  object as structured content. Callers that parsed the old
-  `{"message": ...}` error dict should handle a tool error instead.
+  no longer overwrites them. (#452)
 
 ### Security
 - Refresh `uv.lock` to clear filelock advisories (no `pyproject.toml`
-  changes): filelock 4.2.4 -> 4.6.1 (dev-only, via tox/virtualenv) (#467)
+  changes): filelock 4.2.4 -> 4.6.1 (dev-only, via tox/virtualenv). (#467)
+
+### Docs
+- Troubleshooting entry for the client-side 1 MiB SSE event cap on large
+  tool results, and a deployment note on `subscriptions/listen` streams. (#462)
+- Fix the stale version line in `CLAUDE.md`/`AGENTS.md` and the
+  troubleshooting examples, which passed nonexistent parameters
+  (`get_workflows` `limit`, `get_adapters` `filter`, `stop_adapter`
+  `adapter_id`) or called tools that do not exist (`get_adapter`,
+  `get_system_info`, `get_errors`, `run_workflow`). (#468)
+- New `docs/guardrails.md` overview of the controls that limit agent
+  actions and protect the connection, linked from the README and docs index. (#469)
+- New `docs/protocol.md` reference for the JSON-RPC messages the server
+  puts on the wire (both protocol eras, stdio and Streamable HTTP), linked from
+  the README and docs index. (#470)
+- Add 0.15.1 release notes to the changelog. (#451)
 
 ## [0.16.0] - 2026-12-03
 
