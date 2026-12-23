@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Refresh `uv.lock` to clear two docutils advisories (HTML writer XSS via image
+  alt text, LaTeX writer TeX injection via image URIs; no `pyproject.toml`
+  changes): docutils 0.22.4 -> 0.23.2 (transitive, via fastmcp -> cyclopts ->
+  rich-rst; used for rendering CLI help text).
+
 ### Docs
 - Update the version line in `CLAUDE.md`/`AGENTS.md` after the 0.17.0 release.
 
