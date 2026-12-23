@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs
+- Update the version line in `CLAUDE.md`/`AGENTS.md` after the 0.17.0 release.
+
 ## [0.17.0] - 2026-12-22
 
 ### Added
